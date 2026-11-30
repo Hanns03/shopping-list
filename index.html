@@ -14,10 +14,10 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <title>Shopping List</title>
 <style>
-:root{--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--text2:#6c6c70;--line:rgba(60,60,67,.2);--accent:#1F4E9E;--accentText:#1F4E9E;--onAccent:#fff;--soft:rgba(31,78,158,.12);--danger:#c62828;--chip:#e4e4ea;--field:#e9e9ee;color-scheme:light;
+:root{--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--text2:#6c6c70;--line:rgba(60,60,67,.2);--accent:#1F4E9E;--accentText:#1F4E9E;--onAccent:#fff;--soft:rgba(31,78,158,.12);--danger:#c62828;--chip:#e4e4ea;--field:#e9e9ee;--by:#b4560f;color-scheme:light;
 --c-blue:#2f6fdf;--c-purple:#8a4fd8;--c-green:#2e9d4f;--c-orange:#e8742a;--c-teal:#13a3a3;--c-red:#d93b3b;--c-pink:#d9468f;--c-yellow:#c9a20a;--c-grey:#8e8e93}
-:root[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--text2:#a1a1a6;--line:rgba(120,120,128,.45);--accent:#2F5FB8;--accentText:#8AB4FF;--onAccent:#fff;--soft:rgba(47,95,184,.32);--danger:#ff6b6b;--chip:#2c2c2e;--field:#2c2c2e;color-scheme:dark}
-@media (prefers-color-scheme:dark){:root[data-theme="auto"]{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--text2:#a1a1a6;--line:rgba(120,120,128,.45);--accent:#2F5FB8;--accentText:#8AB4FF;--onAccent:#fff;--soft:rgba(47,95,184,.32);--danger:#ff6b6b;--chip:#2c2c2e;--field:#2c2c2e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--text2:#a1a1a6;--line:rgba(120,120,128,.45);--accent:#2F5FB8;--accentText:#8AB4FF;--onAccent:#fff;--soft:rgba(47,95,184,.32);--danger:#ff6b6b;--chip:#2c2c2e;--field:#2c2c2e;--by:#ffb27a;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root[data-theme="auto"]{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--text2:#a1a1a6;--line:rgba(120,120,128,.45);--accent:#2F5FB8;--accentText:#8AB4FF;--onAccent:#fff;--soft:rgba(47,95,184,.32);--danger:#ff6b6b;--chip:#2c2c2e;--field:#2c2c2e;--by:#ffb27a;color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -70,6 +70,7 @@ h1{font-size:30px;font-weight:700;margin:0;flex:1;letter-spacing:-.3px}
 .need .nm{font-weight:600}
 .got .nm{text-decoration:line-through;color:var(--text2);font-weight:400}
 .sub{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px;font-size:14px;color:var(--text2);align-items:center}
+.by{color:var(--by);font-weight:600}
 .qty{background:var(--soft);color:var(--accentText);font-weight:700;border-radius:6px;padding:1px 7px}
 .lk{display:inline-flex;align-items:center;gap:3px;color:var(--accentText);text-decoration:none;font-weight:600;padding:4px 0}
 .lk svg{width:15px;height:15px}
@@ -217,7 +218,7 @@ nav.tabs svg{width:26px;height:26px}
 
 <script>
 'use strict';
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '5, 30 Nov 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '6, 30 Nov 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -267,6 +268,20 @@ const entryById = (id) => db.entries.find((e) => e.id === id);
 const entriesOf = (sid) => db.entries.filter((e) => !e.deleted && e.storeId === sid).sort((a, b) => a.pos - b.pos);
 const liveItems = () => { const live = new Set(stores().map((s) => s.id)); return db.entries.filter((e) => !e.deleted && e.type === 'item' && live.has(e.storeId)); };
 const touch = (r) => { r.updated = now(); };
+const WHOKEY = 'shoppingList.who';
+function me() { try { return (localStorage.getItem(WHOKEY) || '').trim(); } catch (e) { return ''; } }
+const sameWho = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+function byLine(e) {
+  if (!e.need) return '';
+  if (e.addedBy && !sameWho(e.addedBy, me())) return 'Added by ' + e.addedBy;
+  if (e.tickedBy && !sameWho(e.tickedBy, me())) return 'Ticked by ' + e.tickedBy;
+  return '';
+}
+function setNeed(e, on) {
+  e.need = on;
+  if (on) { e.tickedBy = me(); }
+  else { e.trolley = false; e.qty = ''; e.tickedBy = ''; e.addedBy = ''; }
+}
 const colorOf = (s) => 'var(--c-' + (PALETTE.includes(s && s.color) ? s.color : 'grey') + ')';
 
 function placeBetween(rec, prev, next) {
@@ -312,6 +327,8 @@ function render() {
 // ---------- plan ----------
 function itemRow(e, mode) {
   const sub = [];
+  const by = byLine(e);
+  if (by) sub.push(`<span class="by">${esc(by)}</span>`);
   const tag = e.photo ? `<button class="phTag" data-act="photo" aria-label="Show the photo of ${esc(e.name)}">${ICON.camera}Photo</button>` : '';
   if (e.qty) sub.push(`<span class="qty">${esc(e.qty)}</span>`);
   if (e.note) sub.push(`<span class="note">${esc(e.note)}</span>`);
@@ -355,6 +372,10 @@ function renderPlan() {
     const n = need.filter((e) => e.storeId === s.id).length;
     return `<button class="chip${s.id === ui.planStore ? ' on' : ''}" data-store="${s.id}" role="tab" aria-selected="${s.id === ui.planStore}"><span class="dot" style="background:${colorOf(s)}"></span>${esc(s.name)}${n ? `<span class="n">${n}</span>` : ''}</button>`;
   }).join('');
+  if (syncCfg() && !me() && !ui.arrange && !searching) {
+    let skip = false; try { skip = localStorage.getItem(WHOKEY + '.skip') === '1'; } catch (e) {}
+    if (!skip) $('#planBanner').innerHTML = `<div class="banner"><div class="grow">Add your name, so the people you share the list with can see what you added or ticked.</div><button class="textBtn" data-act="whoSet">Add name</button><button class="ib" data-act="whoSkip" aria-label="Not now"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>`;
+  }
   if (ui.arrange) { $('#planSummary').textContent = 'Drag the handles to move things. Changes save straight away.'; $('#planBody').innerHTML = arrangeHtml(ui.planStore); return; }
   $('#planBody').innerHTML = searching ? searchHtml(ui.search.trim()) : planStoreHtml(ui.planStore);
   const chip = $('#planChips .chip.on'); if (chip && !searching) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -422,6 +443,8 @@ $('#view-plan').addEventListener('click', (ev) => {
     if (a === 'addStore') return storeSheet(null);
     if (a === 'syncSetup') return syncSetupSheet();
     if (a === 'syncTap') return syncNow(true);
+    if (a === 'whoSet') return whoSheet();
+    if (a === 'whoSkip') { try { localStorage.setItem(WHOKEY + '.skip', '1'); } catch (e) {} renderPlan(); return; }
   }
   const row = ev.target.closest('.row.item');
   if (row && !ui.arrange) toggleNeed(entryById(row.dataset.id));
@@ -429,8 +452,7 @@ $('#view-plan').addEventListener('click', (ev) => {
 $('#view-plan').addEventListener('keydown', (ev) => { if ((ev.key === ' ' || ev.key === 'Enter') && ev.target.classList.contains('item')) { ev.preventDefault(); toggleNeed(entryById(ev.target.dataset.id)); } });
 function toggleNeed(e) {
   if (!e) return;
-  e.need = !e.need;
-  if (!e.need) { e.trolley = false; e.qty = ''; }
+  setNeed(e, !e.need);
   touch(e); saveDb(); render();
 }
 
@@ -537,7 +559,7 @@ async function finishShop() {
   const ok = await confirmSheet('Finish shop' + where + '?', `${plural(got.length, 'item')} in the trolley will come off your list.` + (notGot ? ` ${notGot === 1 ? 'The 1 item' : 'The ' + notGot + ' items'} you didn't get will stay ticked for next time.` : ''), 'Finish shop');
   if (!ok) return;
   const snap = snapshot(got);
-  got.forEach((e) => { e.need = false; e.trolley = false; e.qty = ''; touch(e); });
+  got.forEach((e) => { setNeed(e, false); touch(e); });
   saveDb(); render(); window.scrollTo(0, 0);
   toast(`Shop finished. ${plural(got.length, 'item')} cleared.`, undoer(snap, 'Shop put back'));
 }
@@ -613,13 +635,13 @@ function editEntry(e) {
     e.photo = photoId;
     const pending = cleanUrl($('#fUrl').value); if (pending) links.push({ label: linkLabel(pending), url: pending });
     e.name = name; e.note = $('#fNote').value.trim(); e.qty = $('#fQty').value.trim(); e.links = links;
-    if (e.qty && !e.need) e.need = true;
+    if (e.qty && !e.need) setNeed(e, true);
     const ns = $('#fStore').value, sec = $('#fSec').value;
     if (ns !== e.storeId) { e.storeId = ns; const [p, n] = sectionEnd(ns, 'end', e); placeBetween(e, p, n); }
     else if (sec) { const [p, n] = sectionEnd(e.storeId, sec, e); placeBetween(e, p, n); }
     touch(e);
     const cp = $('#fCopy').value;
-    if (cp) { const c = { id: uid(), storeId: cp, type: 'item', name: e.name, note: e.note, photo: e.photo || '', links: links.map((l) => ({ ...l })), qty: '', need: false, trolley: false, updated: now() }; const [p, n] = sectionEnd(cp, 'end'); placeBetween(c, p, n); db.entries.push(c); }
+    if (cp) { const c = { id: uid(), storeId: cp, type: 'item', name: e.name, note: e.note, photo: e.photo || '', links: links.map((l) => ({ ...l })), qty: '', need: false, trolley: false, addedBy: me(), updated: now() }; const [p, n] = sectionEnd(cp, 'end'); placeBetween(c, p, n); db.entries.push(c); }
     saveDb(); closeSheet(); render();
     if (cp) toast(`Also added to ${storeById(cp).name}.`);
     else if (photoSnap) toast(photoId ? 'Photo replaced.' : 'Photo removed.', undoer(photoSnap, 'Photo put back'));
@@ -659,6 +681,7 @@ function addSheet(opts) {
     let [prev, next] = sectionEnd(st, where);
     for (const name of names) {
       const r = { id: uid(), storeId: st, type, name, note: '', links: [], qty: '', need: type === 'item' && need, trolley: false, updated: now() };
+      if (type === 'item') { r.addedBy = me(); if (r.need) r.tickedBy = me(); }
       placeBetween(r, prev, next); db.entries.push(r); prev = r;
     }
     saveDb(); closeSheet();
@@ -736,6 +759,7 @@ function renderMore() {
     <div class="mhead">Sync</div>
     ${syncCfg() ? `<div class="list">
       <div class="mrow"><span class="dot" id="syncDot"></span><div class="grow" id="syncStatus" style="font-size:15px;padding:8px 0"></div></div>
+      <div class="mrow"><div class="grow">Your name on this device<small>${me() ? esc(me()) : 'Not set. Others see your changes unmarked.'}</small></div><button class="textBtn" data-act="whoSet">${me() ? 'Change' : 'Add'}</button></div>
       <div class="mrow"><button class="act" data-act="syncNow">Sync now</button></div>
       <div class="mrow"><button class="act" data-act="syncLink">Invite another device</button></div>
       <div class="mrow"><button class="act" data-act="syncStop" style="color:var(--danger)">Stop syncing on this device</button></div>
@@ -748,6 +772,7 @@ function renderMore() {
       <p><b>Editing:</b> tap the three dots on an item to change its name, add a note or a web link, set a quantity for this shop, move it, copy it to another store or delete it.</p>
       <p><b>Adding:</b> tap + on Plan. Put each item on its own line to add several at once. If a search finds nothing, you can add it straight from there.</p>
       <p><b>Photos:</b> tap the three dots on an item, then Add photo. You can take one with the camera there and then, or pick one from your photos. Items with a photo show a Photo tag; tap it to see the photo. Replace or remove it the same way, or remove every photo at once here in More.</p>
+      <p><b>Who added what:</b> with sync on, give each device a name (More > Sync > Your name). Items someone else added or ticked show "Added by" or "Ticked by" in orange. The line goes once the item is bought or unticked.</p>
       <p><b>Re-ordering:</b> tap the arrows on Plan, then drag the handles. You can add section headings there too. Tap a heading on Plan to fold it away.</p>
       <p><b>Sync:</b> with sync on, changes go to Google a moment after you make them and other devices pick them up within about 30 seconds while they're open. Without signal, the app keeps working and catches up later. The cloud at the top of Plan shows how it's going; tap it to sync straight away.</p>
       <p><b>Keep it safe:</b> always open the app from its Home Screen icon, and back up now and then.</p>
@@ -765,6 +790,7 @@ $('#view-more').addEventListener('click', async (ev) => {
   if (a === 'syncSetup') return syncSetupSheet();
   if (a === 'syncNow') return syncNow(true);
   if (a === 'syncLink') return syncLinkSheet();
+  if (a === 'whoSet') return whoSheet();
   if (a === 'syncStop') {
     const ok = await confirmSheet('Stop syncing on this device?', "Your list stays on this device, but changes here won't reach your other devices any more, and theirs won't reach this one. You can connect again later.", 'Stop syncing', true);
     if (!ok) return;
@@ -791,7 +817,7 @@ $('#view-more').addEventListener('click', async (ev) => {
     const ticked = liveItems().filter((e) => e.need); if (!ticked.length) return;
     const ok = await confirmSheet('Untick everything?', `${plural(ticked.length, 'item')} will be unticked in every store.`, 'Untick everything', true);
     if (!ok) return;
-    const snap = snapshot(ticked); ticked.forEach((e) => { e.need = false; e.trolley = false; e.qty = ''; touch(e); });
+    const snap = snapshot(ticked); ticked.forEach((e) => { setNeed(e, false); touch(e); });
     saveDb(); render(); toast('Everything unticked.', undoer(snap, 'Ticks put back'));
   }
 });
@@ -817,6 +843,8 @@ function sanitize(kind, r) {
   if (kind === 'stores') { out.color = PALETTE.includes(r.color) ? r.color : 'grey'; return out; }
   if (typeof r.storeId !== 'string') return null;
   if (typeof r.photo === 'string' && PHOTO_RE.test(r.photo)) out.photo = r.photo;
+  if (r.addedBy) out.addedBy = String(r.addedBy).trim().slice(0, 40);
+  if (r.tickedBy) out.tickedBy = String(r.tickedBy).trim().slice(0, 40);
   Object.assign(out, { storeId: r.storeId, type: r.type === 'heading' ? 'heading' : 'item', note: String(r.note || '').slice(0, 500), qty: String(r.qty || '').slice(0, 100), need: !!r.need, trolley: !!r.trolley,
     links: (Array.isArray(r.links) ? r.links : []).map((l) => ({ label: String((l && l.label) || 'Link').slice(0, 40), url: cleanUrl(l && l.url) })).filter((l) => l.url) });
   return out;
@@ -983,6 +1011,7 @@ function syncSetupSheet() {
     <p class="sheetText">Paste the invitation message or sync code from a device that is already syncing. For the very first device, paste the Web app link from Google (it ends in /exec).</p>
     ${navigator.clipboard && navigator.clipboard.readText ? '<div class="sheetBtns" style="margin-top:12px"><button class="btn plain" id="syncPaste">Paste</button></div>' : ''}
     <label class="fld"><span>Sync code or link</span><textarea id="syncLinkIn" rows="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="SL~…"></textarea></label>
+    <label class="fld"><span>Your name</span><input id="syncWho" value="${esc(me())}" placeholder="John" autocomplete="off" maxlength="40"><small>Shown to the others as "Added by" or "Ticked by". You can change it later in More.</small></label>
     <p class="syncErr" id="syncErr"></p>
     <div class="sheetBtns"><button class="btn" id="syncGo">Connect</button></div>`);
   $('#sCancel').onclick = () => closeSheet();
@@ -995,10 +1024,20 @@ function syncSetupSheet() {
     const b = $('#syncGo'); if (b.disabled) return;
     if (!$('#syncLinkIn').value.trim()) { $('#syncErr').textContent = 'Paste the link first.'; return; }
     b.disabled = true; b.textContent = 'Connecting…';
+    const who = $('#syncWho').value.trim(); if (who) setWho(who);
     const err = await connectSync($('#syncLinkIn').value);
     if (err) { if ($('#syncErr')) { $('#syncErr').textContent = err; b.disabled = false; b.textContent = 'Connect'; } return; }
     closeSheet(); render(); toast('Sync is on. Your list is kept in your Google Sheet.');
   };
+}
+function setWho(name) { try { localStorage.setItem(WHOKEY, String(name || '').trim().slice(0, 40)); } catch (e) {} }
+function whoSheet() {
+  openSheet(`<div class="sheetHead"><button class="textBtn" style="font-weight:400" id="wCancel">Cancel</button><b>Your name</b><button class="textBtn" id="wSave">Done</button></div>
+    <label class="fld"><span>Name on this device</span><input id="wName" value="${esc(me())}" placeholder="John" autocomplete="off" maxlength="40"></label>
+    <p class="sheetText" style="font-size:14px;color:var(--text2)">When you add or tick something, the others see "Added by" or "Ticked by" with this name under the item. Use the same name on all your own devices, so your own changes are never marked for you. The mark goes once the item is bought or unticked.</p>`);
+  $('#wCancel').onclick = () => closeSheet();
+  setTimeout(() => $('#wName') && $('#wName').focus(), 50);
+  $('#wSave').onclick = () => { setWho($('#wName').value); closeSheet(); render(); toast(me() ? `Name set to ${me()}.` : 'Name cleared.'); };
 }
 function inviteText(code) {
   const appUrl = location.origin + location.pathname.replace(/index\.html$/, '');
