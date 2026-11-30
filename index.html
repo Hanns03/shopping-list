@@ -194,7 +194,7 @@ nav.tabs svg{width:26px;height:26px}
 
 <script>
 'use strict';
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '3, 30 Nov 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '4, 30 Nov 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -682,7 +682,7 @@ function renderMore() {
     ${syncCfg() ? `<div class="list">
       <div class="mrow"><span class="dot" id="syncDot"></span><div class="grow" id="syncStatus" style="font-size:15px;padding:8px 0"></div></div>
       <div class="mrow"><button class="act" data-act="syncNow">Sync now</button></div>
-      <div class="mrow"><button class="act" data-act="syncLink">Link for another device</button></div>
+      <div class="mrow"><button class="act" data-act="syncLink">Invite another device</button></div>
       <div class="mrow"><button class="act" data-act="syncStop" style="color:var(--danger)">Stop syncing on this device</button></div>
     </div>` : `<div class="para"><p>Keep this list the same on your phone, PC and MacBook, and let other people add to it if you want. The list is kept in a Google Sheet that only your Google account can open.</p></div>
     <div class="list" style="margin-top:8px"><div class="mrow"><button class="act" data-act="syncSetup">Set up sync</button></div></div>`}
@@ -802,10 +802,17 @@ function randomKey() {
   const a = new Uint8Array(24); crypto.getRandomValues(a);
   return btoa(String.fromCharCode.apply(null, a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
+const SCRIPT_BASE = (location.hostname === 'localhost' && localStorage.getItem('shoppingList.testBase')) || 'https://script.google.com/macros/s/';
+function syncCodeOf(cfg) {
+  const m = cfg.url.match(/\/s\/([A-Za-z0-9_-]+)\/exec$/);
+  return m ? 'SL~' + m[1] + '~' + cfg.key : cfg.url + '#k=' + cfg.key;
+}
 function parseSyncLink(text) {
-  const t = (text || '').trim().replace(/\s+/g, '');
-  let m = t.match(/^(https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+|macros)\/s\/[A-Za-z0-9_-]+\/exec)(?:\?[^#]*)?(?:#k=([A-Za-z0-9_-]{20,}))?$/);
-  if (!m && location.hostname === 'localhost') m = t.match(/^(http:\/\/localhost:\d+\/macros\/s\/[A-Za-z0-9_-]+\/exec)(?:#k=([A-Za-z0-9_-]{20,}))?$/);
+  const t = (text || '').replace(/—/g, '--').replace(/–/g, '-').replace(/\s+/g, '');
+  let m = t.match(/SL~([A-Za-z0-9_-]{10,}?)~([A-Za-z0-9_-]{32})/);
+  if (m) return { url: SCRIPT_BASE + m[1] + '/exec', key: m[2] };
+  m = t.match(/(https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+|macros)\/s\/[A-Za-z0-9_-]+\/exec)(?:\?[^#]*?)?(?:#k=([A-Za-z0-9_-]{32}))?/);
+  if (!m && location.hostname === 'localhost') m = t.match(/(http:\/\/localhost:\d+\/macros\/s\/[A-Za-z0-9_-]+\/exec)(?:#k=([A-Za-z0-9_-]{32}))?/);
   return m ? { url: m[1], key: m[2] || null } : null;
 }
 async function callSync(url, body, keepalive) {
@@ -823,7 +830,7 @@ function syncErrorText(err) {
     offline: "You're offline. Changes will sync when you're back online.",
     network: "Couldn't reach Google just now. It will try again shortly.",
     busy: 'Google was busy. It will try again shortly.',
-    badkey: "This device's sync link no longer matches Google. On a device that is syncing, use More > Sync > Link for another device, then stop and set up sync here with that link.",
+    badkey: "This device's sync code no longer matches Google. On a device that is syncing, use More > Sync > Invite another device, then stop syncing here and set it up again with that code.",
     unclaimed: 'Sync was reset in Google. Stop syncing on this device, then set it up again.',
     notjson: 'Google sent back a page instead of your list. In Apps Script, check Deploy > Manage deployments: Execute as Me, and Who has access Anyone.'
   })[err] || 'Something went wrong talking to Google (' + err + '). It will try again shortly.';
@@ -890,12 +897,12 @@ async function syncNow(manual, hidden) {
 }
 async function connectSync(text) {
   const p = parseSyncLink(text);
-  if (!p) return /\/dev$/.test((text || '').trim()) ? 'That is the test link. In Apps Script use Deploy > Manage deployments and copy the Web app link that ends in /exec.' : "That doesn't look like a sync link. It should start with https://script.google.com/macros/s/ and end with /exec.";
+  if (!p) return /\/dev\b/.test(text || '') ? 'That is the test link. In Apps Script use Deploy > Manage deployments and copy the Web app link that ends in /exec.' : "That doesn't look like a sync code or link. Paste the whole invitation message, the sync code (it starts with SL~), or the Google link ending in /exec.";
   const key = p.key || randomKey();
   const res = await callSync(p.url, { action: 'claim', key });
   if (!res.ok) {
-    if (res.error === 'badkey' && !p.key) return 'Sync is already set up from another device. On that device, go to More > Sync > Link for another device, and paste that link here instead.';
-    if (res.error === 'badkey') return "That link's key doesn't match Google any more. Get a fresh link from a device that is syncing (More > Sync > Link for another device).";
+    if (res.error === 'badkey' && !p.key) return 'Sync is already set up from another device. On that device, go to More > Sync > Invite another device, and paste the sync code here instead.';
+    if (res.error === 'badkey') return "That sync code doesn't match Google any more. Get a fresh one from a device that is syncing (More > Sync > Invite another device).";
     if (res.error === 'network') return "Google didn't answer. Check you're online, and in Apps Script check Deploy > Manage deployments: Execute as Me, and Who has access Anyone (not Anyone with a Google account).";
     return syncErrorText(res.error);
   }
@@ -907,12 +914,17 @@ async function connectSync(text) {
 }
 function syncSetupSheet() {
   openSheet(`<div class="sheetHead"><button class="textBtn" style="font-weight:400" id="sCancel">Cancel</button><b>Set up sync</b><span style="width:60px"></span></div>
-    <p class="sheetText">Paste the Web app link from Google (it ends in /exec), or the link from another device that is already syncing.</p>
-    <label class="fld"><span>Sync link</span><textarea id="syncLinkIn" rows="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></textarea></label>
+    <p class="sheetText">Paste the invitation message or sync code from a device that is already syncing. For the very first device, paste the Web app link from Google (it ends in /exec).</p>
+    ${navigator.clipboard && navigator.clipboard.readText ? '<div class="sheetBtns" style="margin-top:12px"><button class="btn plain" id="syncPaste">Paste</button></div>' : ''}
+    <label class="fld"><span>Sync code or link</span><textarea id="syncLinkIn" rows="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="SL~…"></textarea></label>
     <p class="syncErr" id="syncErr"></p>
     <div class="sheetBtns"><button class="btn" id="syncGo">Connect</button></div>`);
   $('#sCancel').onclick = () => closeSheet();
   $('#syncLinkIn').oninput = () => { $('#syncErr').textContent = ''; };
+  if ($('#syncPaste')) $('#syncPaste').onclick = async () => {
+    try { const t = await navigator.clipboard.readText(); if (t) { $('#syncLinkIn').value = t; $('#syncErr').textContent = ''; } }
+    catch (e) { $('#syncErr').textContent = 'Press and hold in the box below, then tap Paste.'; }
+  };
   $('#syncGo').onclick = async () => {
     const b = $('#syncGo'); if (b.disabled) return;
     if (!$('#syncLinkIn').value.trim()) { $('#syncErr').textContent = 'Paste the link first.'; return; }
@@ -922,20 +934,31 @@ function syncSetupSheet() {
     closeSheet(); render(); toast('Sync is on. Your list is kept in your Google Sheet.');
   };
 }
+function inviteText(code) {
+  const appUrl = location.origin + location.pathname.replace(/index\.html$/, '');
+  return 'Join my shopping list:\n1. Open ' + appUrl + ' in Safari, tap Share, then Add to Home Screen.\n2. Open Shopping from the new icon, tap Connect to sync, and paste this whole message.\n\nSync code:\n' + code;
+}
+async function copyText(text, done) {
+  try { await navigator.clipboard.writeText(text); toast(done); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'absolute'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast(done); } catch (e2) { toast('Could not copy. Select the code and copy it.'); }
+    ta.remove();
+  }
+}
 function syncLinkSheet() {
   const cfg = syncCfg(); if (!cfg) return;
-  const link = cfg.url + '#k=' + cfg.key;
-  openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>Link for another device</b><button class="textBtn" id="lDone">Done</button></div>
-    <p class="sheetText">On your PC, MacBook or someone else's phone, open the app, go to More > Sync > Set up sync, and paste this link.</p>
-    <label class="fld"><span>Link</span><textarea id="lText" rows="5" readonly>${esc(link)}</textarea></label>
-    <div class="sheetBtns"><button class="btn" id="lCopy">Copy link</button>${navigator.share ? '<button class="btn plain" id="lShare">Share</button>' : ''}</div>
-    <p class="sheetText" style="font-size:14px;color:var(--text2)">Treat it like a password: anyone with this link can see and change your list.</p>`);
+  const code = syncCodeOf(cfg), msg = inviteText(code);
+  openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>Invite another device</b><button class="textBtn" id="lDone">Done</button></div>
+    <p class="sheetText">To add your PC, MacBook or someone else's phone, send them the invitation. It has the app address, the steps and the sync code. They paste the whole message into Connect to sync on the Welcome screen (or More > Sync > Set up sync).</p>
+    <div class="sheetBtns">${navigator.share ? '<button class="btn" id="lShare">Send invitation</button>' : ''}<button class="btn${navigator.share ? ' plain' : ''}" id="lCopyMsg">Copy invitation</button><button class="btn plain" id="lCopy">Copy sync code only</button></div>
+    <label class="fld"><span>Sync code</span><textarea id="lText" rows="4" readonly>${esc(code)}</textarea></label>
+    <p class="sheetText" style="font-size:14px;color:var(--text2)">Treat it like a password: anyone with this code can see and change your list.</p>`);
   $('#lDone').onclick = () => closeSheet();
-  $('#lCopy').onclick = async () => {
-    try { await navigator.clipboard.writeText(link); toast('Link copied.'); }
-    catch (e) { const t = $('#lText'); t.focus(); t.select(); try { document.execCommand('copy'); toast('Link copied.'); } catch (e2) { toast('Select the link and copy it.'); } }
-  };
-  if ($('#lShare')) $('#lShare').onclick = () => navigator.share({ text: link }).catch(() => {});
+  $('#lCopy').onclick = () => copyText(code, 'Sync code copied.');
+  $('#lCopyMsg').onclick = () => copyText(msg, 'Invitation copied.');
+  if ($('#lShare')) $('#lShare').onclick = () => navigator.share({ text: msg }).catch(() => {});
 }
 window.addEventListener('online', () => scheduleSync(300));
 window.addEventListener('offline', () => { if (syncCfg()) setSyncState('offline', 'offline'); });
