@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Shopping">
+<meta name="theme-color" id="themeColor" content="#000000">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('shoppingList.theme')||'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Shopping List</title>
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--text2:#6c6c70;--line:rgba(60,60,67,.2);--accent:#1F4E9E;--accentText:#1F4E9E;--onAccent:#fff;--soft:rgba(31,78,158,.12);--danger:#c62828;--chip:#e4e4ea;--field:#e9e9ee;color-scheme:light;
+--c-blue:#2f6fdf;--c-purple:#8a4fd8;--c-green:#2e9d4f;--c-orange:#e8742a;--c-teal:#13a3a3;--c-red:#d93b3b;--c-pink:#d9468f;--c-yellow:#c9a20a;--c-grey:#8e8e93}
+:root[data-theme="dark"]{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--text2:#a1a1a6;--line:rgba(120,120,128,.45);--accent:#2F5FB8;--accentText:#8AB4FF;--onAccent:#fff;--soft:rgba(47,95,184,.32);--danger:#ff6b6b;--chip:#2c2c2e;--field:#2c2c2e;color-scheme:dark}
+@media (prefers-color-scheme:dark){:root[data-theme="auto"]{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--text2:#a1a1a6;--line:rgba(120,120,128,.45);--accent:#2F5FB8;--accentText:#8AB4FF;--onAccent:#fff;--soft:rgba(47,95,184,.32);--danger:#ff6b6b;--chip:#2c2c2e;--field:#2c2c2e;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:640px;margin:0 auto}
+.view{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 6px) 16px 6px}
+.titleRow{display:flex;align-items:center;gap:6px;min-height:48px}
+h1{font-size:30px;font-weight:700;margin:0;flex:1;letter-spacing:-.3px}
+.summary{font-size:14px;color:var(--text2);margin:-4px 0 6px}
+.ib{width:44px;height:44px;border:0;background:transparent;color:var(--accentText);display:inline-flex;align-items:center;justify-content:center;border-radius:22px;padding:0}
+.ib:active{background:var(--soft)}
+.ib.solid{background:var(--accent);color:var(--onAccent);width:40px;height:40px}
+.textBtn{border:0;background:transparent;color:var(--accentText);font-size:17px;font-weight:600;min-height:44px;padding:0 8px}
+.searchBox{position:relative;margin:4px 0 8px}
+.searchBox svg{position:absolute;left:10px;top:9px;color:var(--text2);width:20px;height:20px}
+.search{width:100%;height:40px;border-radius:10px;border:0;background:var(--field);padding:0 40px 0 38px;font-size:17px;outline:none;-webkit-appearance:none;appearance:none}
+.search::-webkit-search-cancel-button,.search::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
+.clearSearch{position:absolute;right:2px;top:0;width:40px;height:40px;border:0;background:transparent;color:var(--text2);display:flex;align-items:center;justify-content:center}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:36px;padding:0 14px;border-radius:18px;background:var(--chip);border:0;font-size:15px;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.chip.on{background:var(--accent);color:var(--onAccent)}
+.chip .n{font-weight:700;font-variant-numeric:tabular-nums}
+.chip svg{width:16px;height:16px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c-grey)}
+.chip.on .dot{box-shadow:0 0 0 2px var(--onAccent)}
+.progress{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text2);margin:0 0 6px}
+.track{flex:1;height:8px;border-radius:4px;background:var(--chip);overflow:hidden}
+.fill{height:100%;background:var(--accent);border-radius:4px;transition:width .25s}
+.secLabel{display:flex;align-items:center;gap:8px;padding:16px 16px 6px 20px;font-size:14px;color:var(--text2);text-transform:uppercase;letter-spacing:.3px;border:0;background:transparent;width:100%;text-align:left}
+.secLabel .cnt{margin-left:auto;text-transform:none;letter-spacing:0;color:var(--accentText);font-weight:600}
+.secLabel svg{width:16px;height:16px}
+.storeHead{display:flex;align-items:center;gap:10px;padding:20px 16px 2px 18px;font-size:20px;font-weight:700}
+.storeHead .left{margin-left:auto;font-size:14px;font-weight:500;color:var(--text2)}
+.group{background:var(--card);border-radius:12px;margin:0 12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 4px 6px 14px;border-bottom:.5px solid var(--line);position:relative;background:var(--card);user-select:none;-webkit-user-select:none}
+.row:last-child{border-bottom:0}
+.row.item,.row.shop{cursor:pointer}
+.tick{width:26px;height:26px;border-radius:50%;border:2px solid var(--text2);display:flex;align-items:center;justify-content:center;flex:none;color:transparent}
+.tick svg{width:16px;height:16px;stroke-width:3}
+.need .tick,.got .tick{background:var(--accent);border-color:var(--accent);color:var(--onAccent)}
+.row.shop{min-height:60px}
+.row.shop .tick{width:30px;height:30px}
+.txt{flex:1;min-width:0;padding:4px 0}
+.nm{word-wrap:break-word}
+.need .nm{font-weight:600}
+.got .nm{text-decoration:line-through;color:var(--text2);font-weight:400}
+.sub{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px;font-size:14px;color:var(--text2);align-items:center}
+.qty{background:var(--soft);color:var(--accentText);font-weight:700;border-radius:6px;padding:1px 7px}
+.lk{display:inline-flex;align-items:center;gap:3px;color:var(--accentText);text-decoration:none;font-weight:600;padding:4px 0}
+.lk svg{width:15px;height:15px}
+.grip{width:48px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--text2);touch-action:none;cursor:grab}
+.row.heading{background:var(--soft);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.3px}
+.row.dragging{opacity:.9;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:3;border-radius:10px}
+.flat .row{border-bottom:.5px solid var(--line)}
+.hint{font-size:14px;color:var(--text2);margin:0 0 8px}
+.empty{text-align:center;color:var(--text2);padding:40px 24px}
+.empty b{display:block;color:var(--text);font-size:20px;margin-bottom:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:12px;border:0;background:var(--accent);color:var(--onAccent);font-weight:600;font-size:17px}
+.btn.plain{background:var(--card);color:var(--accentText)}
+.btn.wide{width:calc(100% - 24px);margin:16px 12px 0}
+.btn.danger{background:var(--card);color:var(--danger)}
+.addLine{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;border:0;background:var(--card);color:var(--accentText);font-size:17px;padding:0 14px;text-align:left}
+.list{margin:0 12px;background:var(--card);border-radius:12px;overflow:hidden}
+.mrow{display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 4px 4px 14px;border-bottom:.5px solid var(--line)}
+.mrow:last-child{border-bottom:0}
+.mrow .grow{flex:1;min-width:0}
+.mrow small{display:block;color:var(--text2);font-size:13px}
+.mrow button.act{width:100%;text-align:left;border:0;background:transparent;color:var(--accentText);min-height:44px;font-size:17px;padding:0}
+.mhead{font-size:14px;color:var(--text2);text-transform:uppercase;letter-spacing:.3px;padding:22px 20px 6px}
+.para{margin:0 12px;background:var(--card);border-radius:12px;padding:12px 16px;font-size:15px;line-height:1.45}
+.para p{margin:0 0 10px}.para p:last-child{margin:0}
+.banner{margin:8px 12px 0;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:15px;display:flex;gap:10px;align-items:center}
+.banner .grow{flex:1}
+#browserNote{background:#c62828;color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;font-size:15px;text-align:center}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs .in{max-width:640px;margin:0 auto;display:flex}
+nav.tabs button{flex:1;height:56px;border:0;background:transparent;color:var(--text2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;position:relative}
+nav.tabs button.on{color:var(--accentText)}
+nav.tabs svg{width:26px;height:26px}
+.badge{position:absolute;top:4px;left:calc(50% + 6px);min-width:19px;height:19px;border-radius:10px;background:var(--danger);color:#fff;font-size:12px;line-height:19px;padding:0 5px}
+.sheetWrap{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheetWrap[hidden]{display:none}
+.backdrop{position:absolute;inset:0;background:rgba(0,0,0,.4)}
+.sheet{position:relative;width:100%;max-width:640px;max-height:92vh;overflow:auto;background:var(--bg);border-radius:14px 14px 0 0;padding:0 0 calc(20px + env(safe-area-inset-bottom))}
+.sheetHead{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;background:var(--bg);padding:6px 8px;border-bottom:.5px solid var(--line)}
+.sheetHead b{font-size:17px}
+.fld{display:block;margin:14px 16px 0}
+.fld>span{display:block;font-size:14px;color:var(--text2);margin:0 0 6px 4px}
+.fld small{display:block;font-size:13px;color:var(--text2);margin:5px 0 0 4px}
+.fld input,.fld select,.fld textarea{width:100%;min-height:46px;border-radius:10px;border:0;background:var(--card);padding:10px 12px;font-size:17px;outline:none;-webkit-appearance:none;appearance:none}
+.fld select{background-image:linear-gradient(45deg,transparent 50%,var(--text2) 50%),linear-gradient(135deg,var(--text2) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:34px}
+.fld textarea{resize:vertical;min-height:80px}
+.check{display:flex;align-items:center;gap:12px;margin:16px 16px 0;min-height:44px;font-size:17px}
+.check input{width:24px;height:24px;accent-color:var(--accent)}
+.seg{display:flex;margin:14px 16px 0;background:var(--chip);border-radius:10px;padding:3px}
+.seg button{flex:1;border:0;background:transparent;min-height:38px;border-radius:8px;font-size:15px;font-weight:600}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.lkrow{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:10px;padding:4px 4px 4px 12px;margin-bottom:6px}
+.lkrow a{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--accentText);text-decoration:none}
+.lkrow button,.addlink button{border:0;background:transparent;color:var(--danger);min-height:40px;padding:0 10px;font-size:15px}
+.addlink{display:flex;gap:6px}
+.addlink input{flex:1}
+.addlink button{color:var(--accentText);font-weight:600;background:var(--card);border-radius:10px}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.swatches button{width:40px;height:40px;border-radius:50%;border:3px solid transparent}
+.swatches button.on{border-color:var(--text)}
+.sheetText{margin:16px 20px 0;font-size:16px;line-height:1.45}
+.sheetBtns{display:flex;flex-direction:column;gap:10px;margin:20px 16px 0}
+.sheetBtns .btn{width:100%}
+#toast{position:fixed;left:50%;width:max-content;bottom:calc(72px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:60;background:#2c2c2e;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:15px;max-width:calc(100% - 32px);transition:opacity .2s,transform .2s;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
+#toast button{border:0;background:transparent;color:#8AB4FF;font-weight:700;min-height:36px;padding:0 8px;font-size:15px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div id="browserNote" hidden>This is a browser tab. Open Shopping List from its Home Screen icon so your list is kept safely.</div>
+
+<div class="wrap">
+  <section id="view-plan" class="view" hidden>
+    <div class="bar">
+      <div class="titleRow" id="planTitleRow"></div>
+      <div id="planSummary" class="summary"></div>
+      <div class="searchBox" id="searchBox">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+        <input id="search" class="search" type="search" placeholder="Search your list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search your list">
+        <button class="clearSearch" id="clearSearch" aria-label="Clear search" hidden><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+      </div>
+      <div class="chips" id="planChips" role="tablist" aria-label="Stores"></div>
+    </div>
+    <div id="planBanner"></div>
+    <div id="planBody"></div>
+  </section>
+
+  <section id="view-shop" class="view" hidden>
+    <div class="bar">
+      <div class="titleRow"><h1>Shop</h1></div>
+      <div class="chips" id="shopChips" role="tablist" aria-label="Stores"></div>
+      <div id="shopProgress"></div>
+    </div>
+    <div id="shopBody"></div>
+  </section>
+
+  <section id="view-more" class="view" hidden>
+    <div class="bar"><div class="titleRow"><h1>More</h1></div></div>
+    <div id="moreBody"></div>
+  </section>
+</div>
+
+<nav class="tabs" aria-label="Main">
+  <div class="in">
+    <button data-tab="plan"><svg viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6.2l1.4 1.4L7.3 5M3.5 12.2l1.4 1.4 2.4-2.6M3.5 18.2l1.4 1.4 2.4-2.6"/></svg>Plan</button>
+    <button data-tab="shop"><svg viewBox="0 0 24 24"><path d="M2.5 4h2.6l2.3 10.4c.15.7.75 1.1 1.45 1.1h8.4c.7 0 1.25-.45 1.42-1.1L21 8H6"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17.5" cy="19.5" r="1.5"/></svg>Shop<span class="badge" id="shopBadge" hidden></span></button>
+    <button data-tab="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>More<span class="badge" id="moreBadge" hidden>1</span></button>
+  </div>
+</nav>
+
+<div class="sheetWrap" id="sheetWrap" hidden><div class="backdrop" id="backdrop"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastUndo" hidden>Undo</button></div>
+<input type="file" id="fileIn" accept=".json,application/json" class="sr" tabindex="-1" aria-hidden="true">
+
+<script>
+'use strict';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '2, 30 Nov 2026';
+const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
+const ICON = {
+  check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  dots:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>',
+  plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>',
+  grip:'<svg viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></svg>',
+  arrange:'<svg viewBox="0 0 24 24"><path d="M8 20V4M4.5 7.5L8 4l3.5 3.5M16 4v16M12.5 16.5L16 20l3.5-3.5"/></svg>',
+  up:'<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>',
+  down:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
+  right:'<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  pencil:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  cart:'<svg viewBox="0 0 24 24"><path d="M2.5 4h2.6l2.3 10.4c.15.7.75 1.1 1.45 1.1h8.4c.7 0 1.25-.45 1.42-1.1L21 8H6"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17.5" cy="19.5" r="1.5"/></svg>'
+};
+
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now = () => Date.now();
+const uid = () => now().toString(36) + Math.random().toString(36).slice(2, 8);
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : (many || one + 's'));
+
+// ---------- data ----------
+let db = loadDb();
+let ui = loadUi();
+function emptyDb() { return { version: 1, stores: [], entries: [], meta: {} }; }
+function loadDb() {
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.stores) && Array.isArray(d.entries)) { d.meta = d.meta || {}; return d; } } catch (e) {}
+  return emptyDb();
+}
+function saveDb() {
+  db.meta.changed = now();
+  if (!db.meta.since) db.meta.since = now();
+  try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('Could not save. The phone storage may be full.'); }
+}
+function loadUi() {
+  const base = { tab: 'plan', planStore: null, shopStore: 'all', collapsed: {} };
+  try { return Object.assign(base, JSON.parse(localStorage.getItem(UIKEY)) || {}); } catch (e) { return base; }
+}
+function saveUi() { try { const { search, arrange, ...keep } = ui; localStorage.setItem(UIKEY, JSON.stringify(keep)); } catch (e) {} }
+
+const stores = () => db.stores.filter((s) => !s.deleted).sort((a, b) => a.pos - b.pos);
+const storeById = (id) => db.stores.find((s) => s.id === id);
+const entryById = (id) => db.entries.find((e) => e.id === id);
+const entriesOf = (sid) => db.entries.filter((e) => !e.deleted && e.storeId === sid).sort((a, b) => a.pos - b.pos);
+const liveItems = () => { const live = new Set(stores().map((s) => s.id)); return db.entries.filter((e) => !e.deleted && e.type === 'item' && live.has(e.storeId)); };
+const touch = (r) => { r.updated = now(); };
+const colorOf = (s) => 'var(--c-' + (PALETTE.includes(s && s.color) ? s.color : 'grey') + ')';
+
+function placeBetween(rec, prev, next) {
+  const p = prev ? prev.pos : null, n = next ? next.pos : null;
+  if (p != null && n != null && n - p < 1e-6) { renumber(rec.storeId); return placeBetween(rec, prev && entryById(prev.id), next && entryById(next.id)); }
+  rec.pos = p == null && n == null ? 1000 : p == null ? n - 1000 : n == null ? p + 1000 : (p + n) / 2;
+  touch(rec);
+}
+function renumber(sid) { entriesOf(sid).forEach((e, i) => { e.pos = (i + 1) * 1000; touch(e); }); }
+function sectionEnd(sid, headingId, exclude) {
+  // returns [prev, next] to place something at the end of a section ('top', 'end' or a heading id)
+  const es = entriesOf(sid).filter((e) => e !== exclude);
+  if (headingId === 'top') return [null, es[0] || null];
+  if (headingId === 'end' || !headingId) return [es[es.length - 1] || null, null];
+  const h = es.findIndex((e) => e.id === headingId);
+  if (h < 0) return [es[es.length - 1] || null, null];
+  let k = h + 1; while (k < es.length && es[k].type !== 'heading') k++;
+  return [es[k - 1], es[k] || null];
+}
+
+// ---------- undo + toast ----------
+let toastTimer = null, undoFn = null;
+function toast(msg, undo) {
+  $('#toastMsg').textContent = msg; undoFn = undo || null;
+  $('#toastUndo').hidden = !undo;
+  $('#toast').classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('#toast').classList.remove('show'); undoFn = null; }, undo ? 6000 : 2600);
+}
+$('#toastUndo').addEventListener('click', () => { if (undoFn) undoFn(); undoFn = null; $('#toast').classList.remove('show'); });
+function snapshot(recs) { return recs.map((r) => ({ r, c: JSON.parse(JSON.stringify(r)) })); }
+function undoer(snap, msg) { return () => { snap.forEach(({ r, c }) => { for (const k of Object.keys(r)) delete r[k]; Object.assign(r, c); r.updated = now(); }); saveDb(); render(); toast(msg || 'Undone'); }; }
+
+// ---------- tabs ----------
+document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => { if (ui.tab === b.dataset.tab) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; } ui.tab = b.dataset.tab; ui.arrange = false; saveUi(); render(); window.scrollTo(0, 0); }));
+function render() {
+  for (const t of ['plan', 'shop', 'more']) { $('#view-' + t).hidden = ui.tab !== t; document.querySelector(`nav.tabs [data-tab="${t}"]`).classList.toggle('on', ui.tab === t); }
+  if (ui.tab === 'plan') renderPlan(); else if (ui.tab === 'shop') renderShop(); else renderMore();
+  const left = liveItems().filter((e) => e.need && !e.trolley).length;
+  $('#shopBadge').hidden = !left; $('#shopBadge').textContent = left;
+  $('#moreBadge').hidden = !backupDue();
+}
+
+// ---------- plan ----------
+function itemRow(e, mode) {
+  const sub = [];
+  if (e.qty) sub.push(`<span class="qty">${esc(e.qty)}</span>`);
+  if (e.note) sub.push(`<span class="note">${esc(e.note)}</span>`);
+  (e.links || []).forEach((l) => sub.push(`<a class="lk" href="${esc(l.url)}" target="_blank" rel="noopener">${ICON.link}${esc(l.label || 'Link')}</a>`));
+  const subHtml = sub.length ? `<div class="sub">${sub.join('')}</div>` : '';
+  if (mode === 'shop') {
+    return `<div class="row shop${e.trolley ? ' got' : ''}" data-id="${e.id}" role="checkbox" tabindex="0" aria-checked="${!!e.trolley}"><span class="tick">${ICON.check}</span><div class="txt"><div class="nm">${esc(e.name)}</div>${subHtml}</div></div>`;
+  }
+  const right = mode === 'arrange' ? `<span class="grip" data-act="grip" aria-label="Drag to move">${ICON.grip}</span>` : `<button class="ib" data-act="edit" aria-label="Edit ${esc(e.name)}">${ICON.dots}</button>`;
+  return `<div class="row item${e.need ? ' need' : ''}" data-id="${e.id}" role="checkbox" tabindex="0" aria-checked="${!!e.need}"><span class="tick">${ICON.check}</span><div class="txt"><div class="nm">${esc(e.name)}</div>${subHtml}</div>${right}</div>`;
+}
+function groupsOf(sid) {
+  const groups = []; let g = { heading: null, items: [] };
+  for (const e of entriesOf(sid)) {
+    if (e.type === 'heading') { if (g.heading || g.items.length) groups.push(g); g = { heading: e, items: [] }; }
+    else g.items.push(e);
+  }
+  if (g.heading || g.items.length) groups.push(g);
+  return groups;
+}
+function renderPlan() {
+  const ss = stores();
+  const tr = $('#planTitleRow');
+  const searching = !!(ui.search || '').trim();
+  if (ui.arrange) tr.innerHTML = `<h1>Arrange</h1><button class="textBtn" data-act="arrangeDone">Done</button>`;
+  else tr.innerHTML = `<h1>Plan</h1>` + (ss.length ? `<button class="ib" data-act="arrange" aria-label="Arrange the list">${ICON.arrange}</button><button class="ib solid" data-act="add" aria-label="Add an item">${ICON.plus}</button>` : '');
+  $('#searchBox').hidden = !ss.length || ui.arrange;
+  $('#planBanner').innerHTML = '';
+  if (!ss.length) {
+    $('#planSummary').textContent = ''; $('#planChips').innerHTML = '';
+    $('#planBody').innerHTML = `<div class="empty"><b>Welcome</b>Load your starter list or a backup file to begin. It's in OneDrive or wherever you saved it.</div>
+      <button class="btn wide" data-act="restore">Load a list file</button><button class="btn plain wide" data-act="addStore">Start from scratch</button>`;
+    return;
+  }
+  if (!ss.find((s) => s.id === ui.planStore)) ui.planStore = ss[0].id;
+  const items = liveItems(), need = items.filter((e) => e.need);
+  $('#planSummary').textContent = need.length ? `${plural(need.length, 'item')} ticked for the next shop` : 'Nothing ticked yet. Tap what you need.';
+  $('#planChips').hidden = searching;
+  $('#planChips').innerHTML = ss.map((s) => {
+    const n = need.filter((e) => e.storeId === s.id).length;
+    return `<button class="chip${s.id === ui.planStore ? ' on' : ''}" data-store="${s.id}" role="tab" aria-selected="${s.id === ui.planStore}"><span class="dot" style="background:${colorOf(s)}"></span>${esc(s.name)}${n ? `<span class="n">${n}</span>` : ''}</button>`;
+  }).join('');
+  if (ui.arrange) { $('#planSummary').textContent = 'Drag the handles to move things. Changes save straight away.'; $('#planBody').innerHTML = arrangeHtml(ui.planStore); return; }
+  $('#planBody').innerHTML = searching ? searchHtml(ui.search.trim()) : planStoreHtml(ui.planStore);
+  const chip = $('#planChips .chip.on'); if (chip && !searching) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function planStoreHtml(sid) {
+  const groups = groupsOf(sid);
+  if (!groups.length) return `<div class="empty"><b>Nothing here yet</b>Tap + to add items to ${esc(storeById(sid).name)}.</div>`;
+  return groups.map((g) => {
+    let head = '';
+    const n = g.items.filter((e) => e.need).length;
+    if (g.heading) {
+      const closed = !!ui.collapsed[g.heading.id];
+      head = `<button class="secLabel" data-act="collapse" data-id="${g.heading.id}" aria-expanded="${!closed}">${closed ? ICON.right : ICON.down}${esc(g.heading.name)}<span class="cnt">${n ? n + ' ticked' : ''}</span></button>`;
+      if (closed) return head;
+    } else head = '<div style="height:8px"></div>';
+    const body = g.items.length ? g.items.map((e) => itemRow(e, 'plan')).join('') : `<div class="row"><span class="txt" style="color:var(--text2)">No items in this section</span></div>`;
+    return head + `<div class="group">${body}</div>`;
+  }).join('') + `<button class="btn plain wide" data-act="add">${ICON.plus}Add to ${esc(storeById(sid).name)}</button>`;
+}
+function searchHtml(q) {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hits = liveItems().filter((e) => { const t = (e.name + ' ' + (e.note || '')).toLowerCase(); return words.every((w) => t.includes(w)); });
+  let html = '';
+  for (const s of stores()) {
+    const hs = hits.filter((e) => e.storeId === s.id).sort((a, b) => a.pos - b.pos);
+    if (!hs.length) continue;
+    html += `<div class="storeHead" style="font-size:17px;padding-top:14px"><span class="dot" style="background:${colorOf(s)}"></span>${esc(s.name)}</div><div class="group">${hs.map((e) => itemRow(e, 'plan')).join('')}</div>`;
+  }
+  if (!hits.length) html = `<div class="empty"><b>No match</b>Nothing on your list matches "${esc(q)}".</div>`;
+  return html + `<button class="btn plain wide" data-act="addFromSearch">${ICON.plus}Add "${esc(q)}" as a new item</button>`;
+}
+function arrangeHtml(sid) {
+  const es = entriesOf(sid);
+  const rows = es.map((e) => e.type === 'heading'
+    ? `<div class="row heading" data-id="${e.id}"><div class="txt">${esc(e.name)}</div><button class="ib" data-act="edit" aria-label="Edit heading">${ICON.pencil}</button><span class="grip" data-act="grip" aria-label="Drag to move">${ICON.grip}</span></div>`
+    : `<div class="row" data-id="${e.id}"><div class="txt"><div class="nm">${esc(e.name)}</div></div><span class="grip" data-act="grip" aria-label="Drag to move">${ICON.grip}</span></div>`).join('');
+  return `<div class="group flat" id="flat" style="margin-top:8px">${rows || '<div class="row"><span class="txt">Nothing to arrange yet.</span></div>'}</div>
+    <button class="btn plain wide" data-act="addHeading">${ICON.plus}Add a section heading</button>`;
+}
+
+// search box
+const searchEl = $('#search');
+searchEl.addEventListener('input', () => { ui.search = searchEl.value; $('#clearSearch').hidden = !searchEl.value; renderPlan(); });
+searchEl.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') searchEl.blur(); });
+$('#clearSearch').addEventListener('click', () => { searchEl.value = ''; ui.search = ''; $('#clearSearch').hidden = true; renderPlan(); });
+
+// plan clicks
+$('#view-plan').addEventListener('click', (ev) => {
+  if (ev.target.closest('a')) return;
+  const act = ev.target.closest('[data-act]');
+  const chip = ev.target.closest('[data-store]');
+  if (chip) { ui.planStore = chip.dataset.store; saveUi(); renderPlan(); window.scrollTo(0, 0); return; }
+  if (act) {
+    const a = act.dataset.act, row = act.closest('[data-id]');
+    if (a === 'grip') return;
+    if (a === 'edit' && row) return editEntry(entryById(row.dataset.id));
+    if (a === 'add') return addSheet({});
+    if (a === 'addFromSearch') return addSheet({ name: (ui.search || '').trim() });
+    if (a === 'addHeading') return addSheet({ type: 'heading' });
+    if (a === 'arrange') { ui.arrange = true; ui.search = ''; searchEl.value = ''; $('#clearSearch').hidden = true; renderPlan(); window.scrollTo(0, 0); return; }
+    if (a === 'arrangeDone') { ui.arrange = false; renderPlan(); return; }
+    if (a === 'collapse') { const id = act.dataset.id; if (ui.collapsed[id]) delete ui.collapsed[id]; else ui.collapsed[id] = true; saveUi(); renderPlan(); return; }
+    if (a === 'restore') return $('#fileIn').click();
+    if (a === 'addStore') return storeSheet(null);
+  }
+  const row = ev.target.closest('.row.item');
+  if (row && !ui.arrange) toggleNeed(entryById(row.dataset.id));
+});
+$('#view-plan').addEventListener('keydown', (ev) => { if ((ev.key === ' ' || ev.key === 'Enter') && ev.target.classList.contains('item')) { ev.preventDefault(); toggleNeed(entryById(ev.target.dataset.id)); } });
+function toggleNeed(e) {
+  if (!e) return;
+  e.need = !e.need;
+  if (!e.need) { e.trolley = false; e.qty = ''; }
+  touch(e); saveDb(); render();
+}
+
+// drag to arrange
+let drag = null;
+document.addEventListener('pointerdown', (ev) => {
+  const g = ev.target.closest('#flat [data-act="grip"]'); if (!g) return;
+  ev.preventDefault();
+  const row = g.closest('.row');
+  drag = { row, y: ev.clientY, raf: 0 };
+  row.classList.add('dragging');
+  const loop = () => {
+    if (!drag) return;
+    const topLimit = $('#view-plan .bar').getBoundingClientRect().bottom + 50, bottomLimit = window.innerHeight - 110;
+    if (drag.y < topLimit) window.scrollBy(0, -Math.min(18, (topLimit - drag.y) / 3 + 4));
+    else if (drag.y > bottomLimit) window.scrollBy(0, Math.min(18, (drag.y - bottomLimit) / 3 + 4));
+    moveTo(drag.y);
+    drag.raf = requestAnimationFrame(loop);
+  };
+  drag.raf = requestAnimationFrame(loop);
+});
+document.addEventListener('pointermove', (ev) => { if (drag) { drag.y = ev.clientY; ev.preventDefault(); } }, { passive: false });
+document.addEventListener('touchmove', (ev) => { if (drag) ev.preventDefault(); }, { passive: false });
+function moveTo(y) {
+  const flat = $('#flat'); if (!flat) return;
+  const rows = [...flat.children].filter((r) => r !== drag.row && r.classList.contains('row'));
+  const before = rows.find((r) => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
+  if (before) { if (drag.row.nextElementSibling !== before) flat.insertBefore(drag.row, before); }
+  else if (flat.lastElementChild !== drag.row) flat.appendChild(drag.row);
+}
+function endDrag() {
+  if (!drag) return;
+  cancelAnimationFrame(drag.raf);
+  const row = drag.row; drag = null; row.classList.remove('dragging');
+  const rec = entryById(row.dataset.id);
+  const prevEl = row.previousElementSibling, nextEl = row.nextElementSibling;
+  const prev = prevEl && prevEl.dataset.id ? entryById(prevEl.dataset.id) : null;
+  const next = nextEl && nextEl.dataset.id ? entryById(nextEl.dataset.id) : null;
+  if (rec && !((prev ? prev.pos : -Infinity) < rec.pos && rec.pos < (next ? next.pos : Infinity))) { placeBetween(rec, prev, next); saveDb(); }
+  renderPlan();
+}
+document.addEventListener('pointerup', endDrag);
+document.addEventListener('pointercancel', endDrag);
+
+// ---------- shop ----------
+function renderShop() {
+  const ss = stores(), items = liveItems();
+  const need = items.filter((e) => e.need);
+  const withNeed = ss.filter((s) => need.some((e) => e.storeId === s.id));
+  if (ui.shopStore !== 'all' && !withNeed.find((s) => s.id === ui.shopStore)) ui.shopStore = 'all';
+  if (!need.length) {
+    $('#shopChips').innerHTML = ''; $('#shopProgress').innerHTML = '';
+    $('#shopBody').innerHTML = `<div class="empty"><b>Nothing to buy</b>Tick what you need on the Plan tab and it will show up here, store by store, in walking order.</div><button class="btn wide" data-act="goPlan">Go to Plan</button>`;
+    return;
+  }
+  const left = (sid) => need.filter((e) => e.storeId === sid && !e.trolley).length;
+  const allLeft = need.filter((e) => !e.trolley).length;
+  $('#shopChips').innerHTML = `<button class="chip${ui.shopStore === 'all' ? ' on' : ''}" data-store="all">All stores${allLeft ? `<span class="n">${allLeft}</span>` : ICON.check}</button>` +
+    withNeed.map((s) => { const n = left(s.id); return `<button class="chip${ui.shopStore === s.id ? ' on' : ''}" data-store="${s.id}"><span class="dot" style="background:${colorOf(s)}"></span>${esc(s.name)}${n ? `<span class="n">${n}</span>` : ICON.check}</button>`; }).join('');
+  const scope = ui.shopStore === 'all' ? withNeed : withNeed.filter((s) => s.id === ui.shopStore);
+  const scoped = need.filter((e) => scope.some((s) => s.id === e.storeId));
+  const got = scoped.filter((e) => e.trolley);
+  const pct = Math.round((got.length / scoped.length) * 100);
+  $('#shopProgress').innerHTML = `<div class="progress"><span>${got.length} of ${scoped.length} in the trolley</span><div class="track"><div class="fill" style="width:${pct}%"></div></div></div>`;
+  let html = '';
+  for (const s of scope) {
+    const sl = left(s.id);
+    if (ui.shopStore === 'all') html += `<div class="storeHead"><span class="dot" style="background:${colorOf(s)}"></span>${esc(s.name)}<span class="left">${sl ? sl + ' to get' : 'All done'}</span></div>`;
+    for (const g of groupsOf(s.id)) {
+      const todo = g.items.filter((e) => e.need && !e.trolley);
+      if (!todo.length) continue;
+      html += (g.heading ? `<div class="secLabel">${esc(g.heading.name)}</div>` : '<div style="height:8px"></div>') + `<div class="group">${todo.map((e) => itemRow(e, 'shop')).join('')}</div>`;
+    }
+    if (!sl && ui.shopStore !== 'all') html += `<div class="empty"><b>All done at ${esc(s.name)}</b>Everything is in the trolley.</div>`;
+  }
+  if (got.length) html += `<div class="secLabel">In the trolley (${got.length})</div><div class="group">${got.sort((a, b) => a.pos - b.pos).map((e) => itemRow(e, 'shop')).join('')}</div>`;
+  const where = ui.shopStore === 'all' ? '' : ' at ' + esc(storeById(ui.shopStore).name);
+  html += `<button class="btn wide" data-act="finish">Finish shop${where}</button>`;
+  $('#shopBody').innerHTML = html;
+}
+$('#view-shop').addEventListener('click', (ev) => {
+  if (ev.target.closest('a')) return;
+  const chip = ev.target.closest('[data-store]');
+  if (chip) { ui.shopStore = chip.dataset.store; saveUi(); renderShop(); window.scrollTo(0, 0); return; }
+  const act = ev.target.closest('[data-act]');
+  if (act && act.dataset.act === 'finish') return finishShop();
+  if (act && act.dataset.act === 'goPlan') { ui.tab = 'plan'; saveUi(); render(); return; }
+  const row = ev.target.closest('.row.shop');
+  if (row) toggleTrolley(entryById(row.dataset.id));
+});
+$('#view-shop').addEventListener('keydown', (ev) => { if ((ev.key === ' ' || ev.key === 'Enter') && ev.target.classList.contains('shop')) { ev.preventDefault(); toggleTrolley(entryById(ev.target.dataset.id)); } });
+function toggleTrolley(e) { if (!e) return; e.trolley = !e.trolley; touch(e); saveDb(); render(); }
+async function finishShop() {
+  const all = ui.shopStore === 'all';
+  const scoped = liveItems().filter((e) => e.need && (all || e.storeId === ui.shopStore));
+  const got = scoped.filter((e) => e.trolley), notGot = scoped.length - got.length;
+  if (!got.length) { toast('Nothing in the trolley yet. Tap items as you pick them up.'); return; }
+  const where = all ? '' : ' at ' + storeById(ui.shopStore).name;
+  const ok = await confirmSheet('Finish shop' + where + '?', `${plural(got.length, 'item')} in the trolley will come off your list.` + (notGot ? ` ${notGot === 1 ? 'The 1 item' : 'The ' + notGot + ' items'} you didn't get will stay ticked for next time.` : ''), 'Finish shop');
+  if (!ok) return;
+  const snap = snapshot(got);
+  got.forEach((e) => { e.need = false; e.trolley = false; e.qty = ''; touch(e); });
+  saveDb(); render(); window.scrollTo(0, 0);
+  toast(`Shop finished. ${plural(got.length, 'item')} cleared.`, undoer(snap, 'Shop put back'));
+}
+
+// ---------- sheets ----------
+let sheetClose = null;
+function openSheet(html, onClose) {
+  $('#toast').classList.remove('show');
+  $('#sheet').innerHTML = html; $('#sheetWrap').hidden = false; $('#sheet').scrollTop = 0; sheetClose = onClose || null;
+}
+function closeSheet(result) { $('#sheetWrap').hidden = true; $('#sheet').innerHTML = ''; const f = sheetClose; sheetClose = null; if (f) f(result); }
+$('#backdrop').addEventListener('click', () => closeSheet(false));
+function confirmSheet(title, text, okLabel, danger) {
+  return new Promise((resolve) => {
+    openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>${esc(title)}</b><span style="width:60px"></span></div><p class="sheetText">${esc(text)}</p>
+      <div class="sheetBtns"><button class="btn${danger ? ' danger' : ''}" id="cOk">${esc(okLabel)}</button><button class="btn plain" id="cNo">Cancel</button></div>`, resolve);
+    $('#cOk').onclick = () => closeSheet(true); $('#cNo').onclick = () => closeSheet(false);
+  });
+}
+function storeOptions(sel, skip) { return stores().filter((s) => s.id !== skip).map((s) => `<option value="${s.id}"${s.id === sel ? ' selected' : ''}>${esc(s.name)}</option>`).join(''); }
+function sectionOptions(sid, keepLabel) {
+  const hs = entriesOf(sid).filter((e) => e.type === 'heading');
+  return (keepLabel ? `<option value="">${keepLabel}</option>` : '') + `<option value="top">At the top</option>` + hs.map((h) => `<option value="${h.id}">End of ${esc(h.name)}</option>`).join('') + `<option value="end"${keepLabel ? '' : ' selected'}>At the end</option>`;
+}
+function cleanUrl(u) {
+  u = (u || '').trim(); if (!u) return '';
+  if (!/^https?:\/\//i.test(u)) u = 'https://' + u.replace(/^\/+/, '');
+  try { const x = new URL(u); return x.protocol === 'http:' || x.protocol === 'https:' ? x.href : ''; } catch (e) { return ''; }
+}
+function linkLabel(u) { const h = (() => { try { return new URL(u).hostname; } catch (e) { return ''; } })(); return /aldi/.test(h) ? 'Aldi' : /woolworths/.test(h) ? 'Woolies' : /coles/.test(h) ? 'Coles' : 'Link'; }
+
+function editEntry(e) {
+  if (!e) return;
+  if (e.type === 'heading') return editHeading(e);
+  let links = (e.links || []).map((l) => ({ ...l }));
+  const drawLinks = () => { $('#fLinks').innerHTML = links.map((l, i) => `<div class="lkrow"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}: ${esc(l.url.replace(/^https?:\/\/(www\.)?/, ''))}</a><button data-rm="${i}">Remove</button></div>`).join(''); };
+  openSheet(`<div class="sheetHead"><button class="textBtn" style="font-weight:400" id="eCancel">Cancel</button><b>Edit item</b><button class="textBtn" id="eSave">Done</button></div>
+    <label class="fld"><span>Name</span><input id="fName" value="${esc(e.name)}" autocomplete="off"></label>
+    <label class="fld"><span>Note</span><input id="fNote" value="${esc(e.note || '')}" placeholder="Brand, size or price" autocomplete="off"><small>Always shown under the name.</small></label>
+    <label class="fld"><span>This shop only</span><input id="fQty" value="${esc(e.qty || '')}" placeholder="x2, the big tub" autocomplete="off"><small>Clears when you finish the shop.</small></label>
+    <div class="fld"><span>Links</span><div id="fLinks"></div><div class="addlink"><input id="fUrl" type="url" inputmode="url" placeholder="Paste a web address" autocomplete="off"><button id="fAddLink">Add</button></div></div>
+    <label class="fld"><span>Store</span><select id="fStore">${storeOptions(e.storeId)}</select></label>
+    <label class="fld" id="fSecWrap"><span>Move within the store</span><select id="fSec">${sectionOptions(e.storeId, 'Keep it where it is')}</select></label>
+    <label class="fld"><span>Also add to another store</span><select id="fCopy"><option value="">No</option>${storeOptions('', e.storeId)}</select></label>
+    <div class="sheetBtns"><button class="btn danger" id="eDel">Delete item</button></div>`);
+  drawLinks();
+  $('#fLinks').onclick = (ev) => { const b = ev.target.closest('[data-rm]'); if (b) { links.splice(+b.dataset.rm, 1); drawLinks(); } };
+  $('#fAddLink').onclick = () => { const u = cleanUrl($('#fUrl').value); if (!u) { toast('That does not look like a web address.'); return; } links.push({ label: linkLabel(u), url: u }); $('#fUrl').value = ''; drawLinks(); };
+  $('#fStore').onchange = () => { $('#fSecWrap').hidden = $('#fStore').value !== e.storeId; };
+  $('#eCancel').onclick = () => closeSheet();
+  $('#eDel').onclick = () => { const snap = snapshot([e]); e.deleted = true; touch(e); saveDb(); closeSheet(); render(); toast(`Deleted "${e.name}".`, undoer(snap, 'Item put back')); };
+  $('#eSave').onclick = () => {
+    const name = $('#fName').value.trim(); if (!name) { toast('The item needs a name.'); return; }
+    const pending = cleanUrl($('#fUrl').value); if (pending) links.push({ label: linkLabel(pending), url: pending });
+    e.name = name; e.note = $('#fNote').value.trim(); e.qty = $('#fQty').value.trim(); e.links = links;
+    if (e.qty && !e.need) e.need = true;
+    const ns = $('#fStore').value, sec = $('#fSec').value;
+    if (ns !== e.storeId) { e.storeId = ns; const [p, n] = sectionEnd(ns, 'end', e); placeBetween(e, p, n); }
+    else if (sec) { const [p, n] = sectionEnd(e.storeId, sec, e); placeBetween(e, p, n); }
+    touch(e);
+    const cp = $('#fCopy').value;
+    if (cp) { const c = { id: uid(), storeId: cp, type: 'item', name: e.name, note: e.note, links: links.map((l) => ({ ...l })), qty: '', need: false, trolley: false, updated: now() }; const [p, n] = sectionEnd(cp, 'end'); placeBetween(c, p, n); db.entries.push(c); }
+    saveDb(); closeSheet(); render();
+    if (cp) toast(`Also added to ${storeById(cp).name}.`);
+  };
+}
+function editHeading(h) {
+  openSheet(`<div class="sheetHead"><button class="textBtn" style="font-weight:400" id="eCancel">Cancel</button><b>Section heading</b><button class="textBtn" id="eSave">Done</button></div>
+    <label class="fld"><span>Heading</span><input id="fName" value="${esc(h.name)}" autocomplete="off"></label>
+    <p class="sheetText" style="font-size:14px;color:var(--text2)">Headings split a store into sections, like Fruit and veg or Frozen. They show up on the Shop tab above the items under them.</p>
+    <div class="sheetBtns"><button class="btn danger" id="eDel">Delete heading</button></div>`);
+  $('#eCancel').onclick = () => closeSheet();
+  $('#eSave').onclick = () => { const n = $('#fName').value.trim(); if (!n) { toast('The heading needs a name.'); return; } h.name = n; touch(h); saveDb(); closeSheet(); render(); };
+  $('#eDel').onclick = () => { const snap = snapshot([h]); h.deleted = true; touch(h); saveDb(); closeSheet(); render(); toast('Heading deleted. The items under it stay put.', undoer(snap, 'Heading put back')); };
+}
+function addSheet(opts) {
+  let type = opts.type || 'item';
+  const sid = opts.storeId || ui.planStore || (stores()[0] || {}).id;
+  if (!sid) { storeSheet(null); return; }
+  openSheet(`<div class="sheetHead"><button class="textBtn" style="font-weight:400" id="aCancel">Cancel</button><b>Add</b><button class="textBtn" id="aSave">Add</button></div>
+    <div class="seg" id="aSeg"><button data-t="item">Item</button><button data-t="heading">Section heading</button></div>
+    <label class="fld"><span id="aNameLbl">Name</span><textarea id="aNames" rows="3" autocomplete="off" placeholder="Milk">${esc(opts.name || '')}</textarea><small id="aHelp">Add several at once by putting each on its own line.</small></label>
+    <label class="fld"><span>Store</span><select id="aStore">${storeOptions(sid)}</select></label>
+    <label class="fld"><span>Where in the store</span><select id="aWhere">${sectionOptions(sid)}</select></label>
+    <label class="check" id="aNeedWrap"><input type="checkbox" id="aNeed" checked> Tick it for the next shop</label>`);
+  const setType = (t) => { type = t; document.querySelectorAll('#aSeg button').forEach((b) => b.classList.toggle('on', b.dataset.t === t)); $('#aNeedWrap').hidden = t !== 'item'; $('#aHelp').hidden = t !== 'item'; $('#aNameLbl').textContent = t === 'item' ? 'Name' : 'Heading'; $('#aNames').placeholder = t === 'item' ? 'Milk' : 'Frozen'; };
+  setType(type);
+  $('#aSeg').onclick = (ev) => { const b = ev.target.closest('[data-t]'); if (b) setType(b.dataset.t); };
+  $('#aStore').onchange = () => { $('#aWhere').innerHTML = sectionOptions($('#aStore').value); };
+  $('#aCancel').onclick = () => closeSheet();
+  setTimeout(() => { const t = $('#aNames'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }, 50);
+  $('#aSave').onclick = () => {
+    const raw = $('#aNames').value.split('\n').map((s) => s.trim()).filter(Boolean);
+    if (!raw.length) { toast(type === 'item' ? 'Type the name of the item first.' : 'Type the heading first.'); return; }
+    const names = type === 'item' ? raw : [raw.join(' ')];
+    const st = $('#aStore').value, where = $('#aWhere').value, need = $('#aNeed').checked;
+    let [prev, next] = sectionEnd(st, where);
+    for (const name of names) {
+      const r = { id: uid(), storeId: st, type, name, note: '', links: [], qty: '', need: type === 'item' && need, trolley: false, updated: now() };
+      placeBetween(r, prev, next); db.entries.push(r); prev = r;
+    }
+    saveDb(); closeSheet();
+    if (!ui.search) ui.planStore = st;
+    render();
+    toast(type === 'item' ? `Added ${plural(names.length, 'item')} to ${storeById(st).name}.` : 'Heading added.');
+  };
+}
+function storeSheet(s) {
+  const isNew = !s;
+  let color = s ? s.color : PALETTE.find((c) => !stores().some((x) => x.color === c)) || 'grey';
+  const count = s ? entriesOf(s.id).filter((e) => e.type === 'item').length : 0;
+  openSheet(`<div class="sheetHead"><button class="textBtn" style="font-weight:400" id="sCancel">Cancel</button><b>${isNew ? 'New store' : 'Store'}</b><button class="textBtn" id="sSave">${isNew ? 'Add' : 'Done'}</button></div>
+    <label class="fld"><span>Name</span><input id="sName" value="${esc(s ? s.name : '')}" placeholder="Bakery" autocomplete="off"></label>
+    <div class="fld"><span>Colour</span><div class="swatches" id="sSw">${PALETTE.map((c) => `<button data-c="${c}" style="background:var(--c-${c})" aria-label="${c}"></button>`).join('')}</div></div>
+    ${isNew ? '' : `<div class="sheetBtns"><button class="btn danger" id="sDel">Delete store and its ${plural(count, 'item')}</button></div>`}`);
+  const draw = () => document.querySelectorAll('#sSw button').forEach((b) => b.classList.toggle('on', b.dataset.c === color));
+  draw();
+  $('#sSw').onclick = (ev) => { const b = ev.target.closest('[data-c]'); if (b) { color = b.dataset.c; draw(); } };
+  $('#sCancel').onclick = () => closeSheet();
+  if (isNew) setTimeout(() => $('#sName') && $('#sName').focus(), 50);
+  $('#sSave').onclick = () => {
+    const name = $('#sName').value.trim(); if (!name) { toast('The store needs a name.'); return; }
+    if (isNew) { const ss = stores(); const st = { id: uid(), name, color, pos: ss.length ? ss[ss.length - 1].pos + 1000 : 1000, updated: now() }; db.stores.push(st); ui.planStore = st.id; }
+    else { s.name = name; s.color = color; touch(s); }
+    saveDb(); saveUi(); closeSheet(); render();
+  };
+  if (!isNew) $('#sDel').onclick = async () => {
+    closeSheet();
+    const ok = await confirmSheet(`Delete ${s.name}?`, `This removes the store and its ${plural(count, 'item')} from your list.`, 'Delete store', true);
+    if (!ok) return;
+    const es = db.entries.filter((e) => e.storeId === s.id && !e.deleted);
+    const snap = snapshot([s, ...es]);
+    s.deleted = true; touch(s); es.forEach((e) => { e.deleted = true; touch(e); });
+    saveDb(); render(); toast(`Deleted ${s.name}.`, undoer(snap, 'Store put back'));
+  };
+}
+
+// ---------- more ----------
+function backupDue() {
+  if (!liveItems().length) return false;
+  const last = db.meta.lastBackup || 0, since = Math.max(last, db.meta.since || 0);
+  return now() - since > 7 * 864e5 && (db.meta.changed || 0) > last;
+}
+function renderMore() {
+  const ss = stores();
+  const last = db.meta.lastBackup ? new Date(db.meta.lastBackup).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : 'never';
+  const anyTicked = liveItems().some((e) => e.need);
+  $('#moreBody').innerHTML = `
+    ${backupDue() ? `<div class="banner"><div class="grow">It's been over a week since your last backup.</div><button class="textBtn" data-act="backup">Back up</button></div>` : ''}
+    <div class="mhead">Your stores</div>
+    <div class="list">${ss.map((s, i) => `<div class="mrow"><span class="dot" style="background:${colorOf(s)}"></span><div class="grow">${esc(s.name)}<small>${plural(entriesOf(s.id).filter((e) => e.type === 'item').length, 'item')}</small></div>
+      <button class="ib" data-act="sUp" data-id="${s.id}" aria-label="Move ${esc(s.name)} up" ${i ? '' : 'style="visibility:hidden"'}>${ICON.up}</button>
+      <button class="ib" data-act="sDown" data-id="${s.id}" aria-label="Move ${esc(s.name)} down" ${i < ss.length - 1 ? '' : 'style="visibility:hidden"'}>${ICON.down}</button>
+      <button class="ib" data-act="sEdit" data-id="${s.id}" aria-label="Edit ${esc(s.name)}">${ICON.pencil}</button></div>`).join('')}
+      <button class="addLine" data-act="addStore">${ICON.plus}Add a store</button></div>
+    <div class="mhead">Appearance</div>
+    <div class="seg" id="themeSeg" style="margin:0 12px">${[['dark','Dark'],['light','Light'],['auto','Match phone']].map(([k, l]) => `<button data-pick-theme="${k}" class="${theme() === k ? 'on' : ''}" aria-pressed="${theme() === k}">${l}</button>`).join('')}</div>
+    <p class="hint" style="margin:6px 20px 0">Applies to this device only.</p>
+    <div class="mhead">Backup</div>
+    <div class="list">
+      <div class="mrow"><button class="act" data-act="backup">Back up now</button></div>
+      <div class="mrow"><button class="act" data-act="restore">Restore from a backup or starter file</button></div>
+    </div>
+    <p class="hint" style="margin:6px 20px 0">Last backup: ${last}. Save it to OneDrive from the share sheet. Restoring only adds or updates items; it never deletes anything.</p>
+    <div class="mhead">Tidy up</div>
+    <div class="list"><div class="mrow"><button class="act" data-act="untickAll" ${anyTicked ? '' : 'disabled style="color:var(--text2)"'}>Untick everything</button></div></div>
+    <div class="mhead">Sync with your computers</div>
+    <div class="para"><p>Coming in the next update. Your list will then be the same on this phone, your PC and your MacBook. For now it lives on this device only.</p></div>
+    <div class="mhead">How to use</div>
+    <div class="para">
+      <p><b>During the week:</b> on Plan, tap anything you need. Use the search box to find things fast. The number on each store shows how many are ticked.</p>
+      <p><b>At the shops:</b> open Shop and pick the store. Only ticked items show, in walking order. Tap each one as it goes in the trolley. Leave anything you can't find and it stays ticked for next time. Tap Finish shop when you're done.</p>
+      <p><b>Editing:</b> tap the three dots on an item to change its name, add a note or a web link, set a quantity for this shop, move it, copy it to another store or delete it.</p>
+      <p><b>Adding:</b> tap + on Plan. Put each item on its own line to add several at once. If a search finds nothing, you can add it straight from there.</p>
+      <p><b>Re-ordering:</b> tap the arrows on Plan, then drag the handles. You can add section headings there too. Tap a heading on Plan to fold it away.</p>
+      <p><b>Keep it safe:</b> always open the app from its Home Screen icon, and back up now and then.</p>
+    </div>
+    <p class="hint" style="text-align:center;margin:20px">Shopping List, version ${VERSION}</p>`;
+}
+$('#view-more').addEventListener('click', async (ev) => {
+  const tb = ev.target.closest('[data-pick-theme]');
+  if (tb) { setTheme(tb.dataset.pickTheme); renderMore(); return; }
+  const act = ev.target.closest('[data-act]'); if (!act) return;
+  const a = act.dataset.act, s = act.dataset.id ? storeById(act.dataset.id) : null;
+  if (a === 'backup') return backupNow();
+  if (a === 'restore') return $('#fileIn').click();
+  if (a === 'addStore') return storeSheet(null);
+  if (a === 'sEdit') return storeSheet(s);
+  if (a === 'sUp' || a === 'sDown') {
+    const ss = stores(), i = ss.indexOf(s), j = a === 'sUp' ? i - 1 : i + 1;
+    if (j < 0 || j >= ss.length) return;
+    ss.forEach((x, k) => { if (x.pos !== (k + 1) * 1000) { x.pos = (k + 1) * 1000; touch(x); } });
+    const t = ss[i].pos; ss[i].pos = ss[j].pos; ss[j].pos = t; touch(ss[i]); touch(ss[j]);
+    saveDb(); renderMore(); return;
+  }
+  if (a === 'untickAll') {
+    const ticked = liveItems().filter((e) => e.need); if (!ticked.length) return;
+    const ok = await confirmSheet('Untick everything?', `${plural(ticked.length, 'item')} will be unticked in every store.`, 'Untick everything', true);
+    if (!ok) return;
+    const snap = snapshot(ticked); ticked.forEach((e) => { e.need = false; e.trolley = false; e.qty = ''; touch(e); });
+    saveDb(); render(); toast('Everything unticked.', undoer(snap, 'Ticks put back'));
+  }
+});
+
+// ---------- backup and restore ----------
+function ymd() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+async function backupNow() {
+  const data = { app: 'shopping-list', version: 1, exported: new Date().toISOString(), stores: db.stores, entries: db.entries };
+  const name = `shopping-list-backup-${ymd()}.json`;
+  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+  const mark = () => { db.meta.lastBackup = now(); try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} render(); toast('Backup made.'); };
+  try {
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Shopping list backup' }); mark(); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000); mark();
+}
+function sanitize(kind, r) {
+  if (!r || typeof r.id !== 'string' || !r.id) return null;
+  const out = { id: r.id, updated: Number(r.updated) || 0, pos: Number(r.pos) || 0, name: String(r.name || '').slice(0, 300) };
+  if (r.deleted) out.deleted = true;
+  if (kind === 'stores') { out.color = PALETTE.includes(r.color) ? r.color : 'grey'; return out; }
+  if (typeof r.storeId !== 'string') return null;
+  Object.assign(out, { storeId: r.storeId, type: r.type === 'heading' ? 'heading' : 'item', note: String(r.note || '').slice(0, 500), qty: String(r.qty || '').slice(0, 100), need: !!r.need, trolley: !!r.trolley,
+    links: (Array.isArray(r.links) ? r.links : []).map((l) => ({ label: String((l && l.label) || 'Link').slice(0, 40), url: cleanUrl(l && l.url) })).filter((l) => l.url) });
+  return out;
+}
+function mergeIn(data) {
+  if (!data || data.app !== 'shopping-list' || !Array.isArray(data.stores) || !Array.isArray(data.entries)) throw new Error('not ours');
+  const res = { stores: 0, items: 0, updated: 0 };
+  for (const kind of ['stores', 'entries']) {
+    const local = new Map(db[kind].map((r) => [r.id, r]));
+    for (const raw of data[kind]) {
+      const r = sanitize(kind, raw); if (!r) continue;
+      const mine = local.get(r.id);
+      if (!mine) { db[kind].push(r); local.set(r.id, r); if (!r.deleted) { if (kind === 'stores') res.stores++; else if (r.type === 'item') res.items++; } }
+      else if (r.updated > (mine.updated || 0)) { for (const k of Object.keys(mine)) delete mine[k]; Object.assign(mine, r); res.updated++; }
+    }
+  }
+  saveDb();
+  return res;
+}
+$('#fileIn').addEventListener('change', async () => {
+  const f = $('#fileIn').files[0]; $('#fileIn').value = '';
+  if (!f) return;
+  try {
+    const res = mergeIn(JSON.parse(await f.text()));
+    render();
+    const bits = [];
+    if (res.items) bits.push(plural(res.items, 'item') + ' added');
+    if (res.stores) bits.push(plural(res.stores, 'store') + ' added');
+    if (res.updated) bits.push(plural(res.updated, 'change') + ' brought in');
+    toast(bits.length ? bits.join(', ') + '.' : 'Nothing new in that file. Your list already has it all.');
+  } catch (e) { toast("That file isn't a Shopping List backup."); }
+});
+
+// ---------- appearance ----------
+const THEMEKEY = 'shoppingList.theme';
+function theme() { try { return localStorage.getItem(THEMEKEY) || 'dark'; } catch (e) { return 'dark'; } }
+function applyTheme() {
+  const t = theme(); document.documentElement.dataset.theme = t;
+  const dark = t === 'dark' || (t === 'auto' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  $('#themeColor').setAttribute('content', dark ? '#000000' : '#f2f2f7');
+}
+function setTheme(t) { try { localStorage.setItem(THEMEKEY, t); } catch (e) {} applyTheme(); }
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+applyTheme();
+
+// ---------- start ----------
+const isiOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+if (isiOS && !standalone) $('#browserNote').hidden = false;
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+window.addEventListener('storage', (ev) => { if (ev.key === KEY) { db = loadDb(); render(); } });
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+}
+ui.search = ''; ui.arrange = false;
+render();
+</script>
+</body>
+</html>
