@@ -75,7 +75,13 @@ h1{font-size:30px;font-weight:700;margin:0;flex:1;letter-spacing:-.3px}
 .lk svg{width:15px;height:15px}
 .grip{width:48px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--text2);touch-action:none;cursor:grab}
 .row.heading{background:var(--soft);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.3px}
-.row.dragging{opacity:.9;box-shadow:0 6px 20px rgba(0,0,0,.25);z-index:3;border-radius:10px}
+.row.dragging{background:var(--accent);color:var(--onAccent);transform:scale(1.03);z-index:3;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.row.dragging .grip,.row.dragging .ib{color:var(--onAccent)}
+.movingTag{display:inline-block;margin-left:8px;font-size:12px;font-weight:700;text-transform:none;letter-spacing:0;background:#fff;color:#1F4E9E;border-radius:6px;padding:1px 7px;vertical-align:2px}
+#flat{overflow:visible}
+#flat .row:first-child{border-radius:12px 12px 0 0}
+#flat .row:last-child{border-radius:0 0 12px 12px}
+#flat .row.dragging{border-radius:10px}
 .flat .row{border-bottom:.5px solid var(--line)}
 .hint{font-size:14px;color:var(--text2);margin:0 0 8px}
 .empty{text-align:center;color:var(--text2);padding:40px 24px}
@@ -135,6 +141,8 @@ nav.tabs svg{width:26px;height:26px}
 #toast{position:fixed;left:50%;width:max-content;bottom:calc(72px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:60;background:#2c2c2e;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:15px;max-width:calc(100% - 32px);transition:opacity .2s,transform .2s;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
 #toast button{border:0;background:transparent;color:#8AB4FF;font-weight:700;min-height:36px;padding:0 8px;font-size:15px}
+.syncErr{color:var(--danger);font-size:14px;margin:10px 20px 0;min-height:1em}
+.sync-ok{color:var(--accentText)}.sync-off{color:var(--text2)}.sync-err{color:var(--danger)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 </head>
@@ -186,7 +194,7 @@ nav.tabs svg{width:26px;height:26px}
 
 <script>
 'use strict';
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '2, 30 Nov 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '3, 30 Nov 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -199,6 +207,7 @@ const ICON = {
   down:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
   right:'<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
   pencil:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  cloud:(inner)=>'<svg viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 00.5-7.97A5.5 5.5 0 007.4 9.2 4.7 4.7 0 007 18.5z"/>' + inner + '</svg>',
   cart:'<svg viewBox="0 0 24 24"><path d="M2.5 4h2.6l2.3 10.4c.15.7.75 1.1 1.45 1.1h8.4c.7 0 1.25-.45 1.42-1.1L21 8H6"/><circle cx="9.5" cy="19.5" r="1.5"/><circle cx="17.5" cy="19.5" r="1.5"/></svg>'
 };
 
@@ -216,10 +225,11 @@ function loadDb() {
   try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && Array.isArray(d.stores) && Array.isArray(d.entries)) { d.meta = d.meta || {}; return d; } } catch (e) {}
   return emptyDb();
 }
-function saveDb() {
+function saveDb(quiet) {
   db.meta.changed = now();
   if (!db.meta.since) db.meta.since = now();
   try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('Could not save. The phone storage may be full.'); }
+  if (!quiet) scheduleSync();
 }
 function loadUi() {
   const base = { tab: 'plan', planStore: null, shopStore: 'all', collapsed: {} };
@@ -302,13 +312,14 @@ function renderPlan() {
   const tr = $('#planTitleRow');
   const searching = !!(ui.search || '').trim();
   if (ui.arrange) tr.innerHTML = `<h1>Arrange</h1><button class="textBtn" data-act="arrangeDone">Done</button>`;
-  else tr.innerHTML = `<h1>Plan</h1>` + (ss.length ? `<button class="ib" data-act="arrange" aria-label="Arrange the list">${ICON.arrange}</button><button class="ib solid" data-act="add" aria-label="Add an item">${ICON.plus}</button>` : '');
+  else tr.innerHTML = `<h1>Plan</h1>` + (ss.length ? (syncCfg() ? `<button class="ib" id="cloudBtn" data-act="syncTap" aria-label="Sync status"></button>` : '') + `<button class="ib" data-act="arrange" aria-label="Arrange the list">${ICON.arrange}</button><button class="ib solid" data-act="add" aria-label="Add an item">${ICON.plus}</button>` : '');
   $('#searchBox').hidden = !ss.length || ui.arrange;
+  updateSyncUi();
   $('#planBanner').innerHTML = '';
   if (!ss.length) {
     $('#planSummary').textContent = ''; $('#planChips').innerHTML = '';
-    $('#planBody').innerHTML = `<div class="empty"><b>Welcome</b>Load your starter list or a backup file to begin. It's in OneDrive or wherever you saved it.</div>
-      <button class="btn wide" data-act="restore">Load a list file</button><button class="btn plain wide" data-act="addStore">Start from scratch</button>`;
+    $('#planBody').innerHTML = `<div class="empty"><b>Welcome</b>Connect to sync if your list is already in Google, or load your starter list or a backup file from OneDrive.</div>
+      <button class="btn wide" data-act="syncSetup">Connect to sync</button><button class="btn plain wide" data-act="restore">Load a list file</button><button class="btn plain wide" data-act="addStore">Start from scratch</button>`;
     return;
   }
   if (!ss.find((s) => s.id === ui.planStore)) ui.planStore = ss[0].id;
@@ -383,6 +394,8 @@ $('#view-plan').addEventListener('click', (ev) => {
     if (a === 'collapse') { const id = act.dataset.id; if (ui.collapsed[id]) delete ui.collapsed[id]; else ui.collapsed[id] = true; saveUi(); renderPlan(); return; }
     if (a === 'restore') return $('#fileIn').click();
     if (a === 'addStore') return storeSheet(null);
+    if (a === 'syncSetup') return syncSetupSheet();
+    if (a === 'syncTap') return syncNow(true);
   }
   const row = ev.target.closest('.row.item');
   if (row && !ui.arrange) toggleNeed(entryById(row.dataset.id));
@@ -403,6 +416,8 @@ document.addEventListener('pointerdown', (ev) => {
   const row = g.closest('.row');
   drag = { row, y: ev.clientY, raf: 0 };
   row.classList.add('dragging');
+  const nm = row.querySelector('.nm') || row.querySelector('.txt');
+  if (nm) nm.insertAdjacentHTML('beforeend', '<span class="movingTag">Moving</span>');
   const loop = () => {
     if (!drag) return;
     const topLimit = $('#view-plan .bar').getBoundingClientRect().bottom + 50, bottomLimit = window.innerHeight - 110;
@@ -426,12 +441,14 @@ function endDrag() {
   if (!drag) return;
   cancelAnimationFrame(drag.raf);
   const row = drag.row; drag = null; row.classList.remove('dragging');
+  row.querySelectorAll('.movingTag').forEach((t) => t.remove());
   const rec = entryById(row.dataset.id);
   const prevEl = row.previousElementSibling, nextEl = row.nextElementSibling;
   const prev = prevEl && prevEl.dataset.id ? entryById(prevEl.dataset.id) : null;
   const next = nextEl && nextEl.dataset.id ? entryById(nextEl.dataset.id) : null;
   if (rec && !((prev ? prev.pos : -Infinity) < rec.pos && rec.pos < (next ? next.pos : Infinity))) { placeBetween(rec, prev, next); saveDb(); }
-  renderPlan();
+  pendingRender = false;
+  render();
 }
 document.addEventListener('pointerup', endDrag);
 document.addEventListener('pointercancel', endDrag);
@@ -504,7 +521,7 @@ function openSheet(html, onClose) {
   $('#toast').classList.remove('show');
   $('#sheet').innerHTML = html; $('#sheetWrap').hidden = false; $('#sheet').scrollTop = 0; sheetClose = onClose || null;
 }
-function closeSheet(result) { $('#sheetWrap').hidden = true; $('#sheet').innerHTML = ''; const f = sheetClose; sheetClose = null; if (f) f(result); }
+function closeSheet(result) { $('#sheetWrap').hidden = true; $('#sheet').innerHTML = ''; const f = sheetClose; sheetClose = null; if (f) f(result); if (pendingRender) { pendingRender = false; render(); } }
 $('#backdrop').addEventListener('click', () => closeSheet(false));
 function confirmSheet(title, text, okLabel, danger) {
   return new Promise((resolve) => {
@@ -634,6 +651,7 @@ function storeSheet(s) {
 // ---------- more ----------
 function backupDue() {
   if (!liveItems().length) return false;
+  if (syncCfg() && (syncCfg().last || 0) > now() - 7 * 864e5) return false;
   const last = db.meta.lastBackup || 0, since = Math.max(last, db.meta.since || 0);
   return now() - since > 7 * 864e5 && (db.meta.changed || 0) > last;
 }
@@ -660,8 +678,14 @@ function renderMore() {
     <p class="hint" style="margin:6px 20px 0">Last backup: ${last}. Save it to OneDrive from the share sheet. Restoring only adds or updates items; it never deletes anything.</p>
     <div class="mhead">Tidy up</div>
     <div class="list"><div class="mrow"><button class="act" data-act="untickAll" ${anyTicked ? '' : 'disabled style="color:var(--text2)"'}>Untick everything</button></div></div>
-    <div class="mhead">Sync with your computers</div>
-    <div class="para"><p>Coming in the next update. Your list will then be the same on this phone, your PC and your MacBook. For now it lives on this device only.</p></div>
+    <div class="mhead">Sync</div>
+    ${syncCfg() ? `<div class="list">
+      <div class="mrow"><span class="dot" id="syncDot"></span><div class="grow" id="syncStatus" style="font-size:15px;padding:8px 0"></div></div>
+      <div class="mrow"><button class="act" data-act="syncNow">Sync now</button></div>
+      <div class="mrow"><button class="act" data-act="syncLink">Link for another device</button></div>
+      <div class="mrow"><button class="act" data-act="syncStop" style="color:var(--danger)">Stop syncing on this device</button></div>
+    </div>` : `<div class="para"><p>Keep this list the same on your phone, PC and MacBook, and let other people add to it if you want. The list is kept in a Google Sheet that only your Google account can open.</p></div>
+    <div class="list" style="margin-top:8px"><div class="mrow"><button class="act" data-act="syncSetup">Set up sync</button></div></div>`}
     <div class="mhead">How to use</div>
     <div class="para">
       <p><b>During the week:</b> on Plan, tap anything you need. Use the search box to find things fast. The number on each store shows how many are ticked.</p>
@@ -669,9 +693,11 @@ function renderMore() {
       <p><b>Editing:</b> tap the three dots on an item to change its name, add a note or a web link, set a quantity for this shop, move it, copy it to another store or delete it.</p>
       <p><b>Adding:</b> tap + on Plan. Put each item on its own line to add several at once. If a search finds nothing, you can add it straight from there.</p>
       <p><b>Re-ordering:</b> tap the arrows on Plan, then drag the handles. You can add section headings there too. Tap a heading on Plan to fold it away.</p>
+      <p><b>Sync:</b> with sync on, changes go to Google a moment after you make them and other devices pick them up within about 30 seconds while they're open. Without signal, the app keeps working and catches up later. The cloud at the top of Plan shows how it's going; tap it to sync straight away.</p>
       <p><b>Keep it safe:</b> always open the app from its Home Screen icon, and back up now and then.</p>
     </div>
     <p class="hint" style="text-align:center;margin:20px">Shopping List, version ${VERSION}</p>`;
+  updateSyncUi();
 }
 $('#view-more').addEventListener('click', async (ev) => {
   const tb = ev.target.closest('[data-pick-theme]');
@@ -679,6 +705,14 @@ $('#view-more').addEventListener('click', async (ev) => {
   const act = ev.target.closest('[data-act]'); if (!act) return;
   const a = act.dataset.act, s = act.dataset.id ? storeById(act.dataset.id) : null;
   if (a === 'backup') return backupNow();
+  if (a === 'syncSetup') return syncSetupSheet();
+  if (a === 'syncNow') return syncNow(true);
+  if (a === 'syncLink') return syncLinkSheet();
+  if (a === 'syncStop') {
+    const ok = await confirmSheet('Stop syncing on this device?', "Your list stays on this device, but changes here won't reach your other devices any more, and theirs won't reach this one. You can connect again later.", 'Stop syncing', true);
+    if (!ok) return;
+    delete db.meta.sync; saveDb(true); render(); toast('Sync is off on this device.'); return;
+  }
   if (a === 'restore') return $('#fileIn').click();
   if (a === 'addStore') return storeSheet(null);
   if (a === 'sEdit') return storeSheet(s);
@@ -701,7 +735,7 @@ $('#view-more').addEventListener('click', async (ev) => {
 // ---------- backup and restore ----------
 function ymd() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 async function backupNow() {
-  const data = { app: 'shopping-list', version: 1, exported: new Date().toISOString(), stores: db.stores, entries: db.entries };
+  const data = { app: 'shopping-list', version: 1, exported: new Date().toISOString(), stores: db.stores.map(stripLocal), entries: db.entries.map(stripLocal) };
   const name = `shopping-list-backup-${ymd()}.json`;
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
   const mark = () => { db.meta.lastBackup = now(); try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} render(); toast('Backup made.'); };
@@ -751,6 +785,171 @@ $('#fileIn').addEventListener('change', async () => {
   } catch (e) { toast("That file isn't a Shopping List backup."); }
 });
 
+// ---------- sync ----------
+let syncBusy = false, syncAgain = false, syncTimer = null, lastAttempt = 0, pendingRender = false;
+let syncState = { status: 'idle', err: '' };
+const syncCfg = () => db.meta.sync || null;
+const stripLocal = (r) => { const { su, ...rest } = r; return rest; };
+const findRec = (id) => db.entries.find((r) => r.id === id) || db.stores.find((r) => r.id === id);
+const unsynced = () => db.stores.concat(db.entries).filter((r) => r.su !== r.updated);
+function safeRender() { if (drag || !$('#sheetWrap').hidden) pendingRender = true; else render(); }
+function scheduleSync(delay) {
+  if (!syncCfg()) return;
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => syncNow(), delay == null ? 1500 : delay);
+}
+function randomKey() {
+  const a = new Uint8Array(24); crypto.getRandomValues(a);
+  return btoa(String.fromCharCode.apply(null, a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function parseSyncLink(text) {
+  const t = (text || '').trim().replace(/\s+/g, '');
+  let m = t.match(/^(https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+|macros)\/s\/[A-Za-z0-9_-]+\/exec)(?:\?[^#]*)?(?:#k=([A-Za-z0-9_-]{20,}))?$/);
+  if (!m && location.hostname === 'localhost') m = t.match(/^(http:\/\/localhost:\d+\/macros\/s\/[A-Za-z0-9_-]+\/exec)(?:#k=([A-Za-z0-9_-]{20,}))?$/);
+  return m ? { url: m[1], key: m[2] || null } : null;
+}
+async function callSync(url, body, keepalive) {
+  const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow', credentials: 'omit', signal: ctl.signal, keepalive: !!keepalive });
+    const txt = await r.text();
+    try { const j = JSON.parse(txt); return j && typeof j === 'object' ? j : { ok: false, error: 'notjson' }; } catch (e) { return { ok: false, error: 'notjson' }; }
+  } catch (e) {
+    return { ok: false, error: navigator.onLine === false ? 'offline' : 'network' };
+  } finally { clearTimeout(t); }
+}
+function syncErrorText(err) {
+  return ({
+    offline: "You're offline. Changes will sync when you're back online.",
+    network: "Couldn't reach Google just now. It will try again shortly.",
+    busy: 'Google was busy. It will try again shortly.',
+    badkey: "This device's sync link no longer matches Google. On a device that is syncing, use More > Sync > Link for another device, then stop and set up sync here with that link.",
+    unclaimed: 'Sync was reset in Google. Stop syncing on this device, then set it up again.',
+    notjson: 'Google sent back a page instead of your list. In Apps Script, check Deploy > Manage deployments: Execute as Me, and Who has access Anyone.'
+  })[err] || 'Something went wrong talking to Google (' + err + '). It will try again shortly.';
+}
+function ago(t) {
+  const s = (now() - t) / 1000;
+  if (s < 45) return 'just now';
+  if (s < 90) return 'a minute ago';
+  if (s < 3600) return Math.round(s / 60) + ' minutes ago';
+  if (s < 5400) return 'an hour ago';
+  if (s < 86400) return Math.round(s / 3600) + ' hours ago';
+  return 'on ' + new Date(t).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+}
+function setSyncState(status, err) { syncState = { status, err: err || '' }; updateSyncUi(); }
+function updateSyncUi() {
+  const cfg = syncCfg(); if (!cfg) return;
+  const waiting = unsynced().length, st = syncState.status;
+  let text, cls, inner;
+  if (st === 'syncing') { text = 'Syncing…'; cls = 'sync-off'; inner = '<path d="M12 16.5v-5M9.8 13.6L12 11.4l2.2 2.2"/>'; }
+  else if (st === 'offline') { text = waiting ? `Offline. ${plural(waiting, 'change')} will sync when you're back online.` : "Offline. You're up to date as of " + (cfg.last ? ago(cfg.last) : 'your last sync') + '.'; cls = 'sync-off'; inner = '<path d="M4 4l16 16"/>'; }
+  else if (st === 'error') { text = syncErrorText(syncState.err); cls = 'sync-err'; inner = '<path d="M4 4l16 16"/>'; }
+  else if (cfg.last) { text = 'Synced ' + ago(cfg.last) + '.' + (waiting ? ' ' + plural(waiting, 'change') + ' waiting.' : ''); cls = 'sync-ok'; inner = waiting ? '<path d="M12 16.5v-5M9.8 13.6L12 11.4l2.2 2.2"/>' : '<path d="M9.6 14.2l1.9 1.9 3.4-3.4"/>'; }
+  else { text = 'Waiting to sync.'; cls = 'sync-off'; inner = '<path d="M12 16.5v-5M9.8 13.6L12 11.4l2.2 2.2"/>'; }
+  const btn = $('#cloudBtn');
+  if (btn) { btn.innerHTML = ICON.cloud(inner); btn.className = 'ib ' + cls; btn.setAttribute('aria-label', text); btn.title = text; }
+  const el = $('#syncStatus'); if (el) el.textContent = text;
+  const dot = $('#syncDot'); if (dot) dot.style.background = cls === 'sync-ok' ? 'var(--accentText)' : cls === 'sync-err' ? 'var(--danger)' : 'var(--c-orange)';
+}
+async function syncNow(manual, hidden) {
+  const cfg = syncCfg(); if (!cfg) return;
+  if (syncBusy) { syncAgain = true; return; }
+  clearTimeout(syncTimer);
+  syncBusy = true; lastAttempt = now();
+  if (!hidden) setSyncState('syncing');
+  const push = [];
+  db.stores.forEach((r) => { if (r.su !== r.updated) push.push({ kind: 'store', rec: stripLocal(r) }); });
+  db.entries.forEach((r) => { if (r.su !== r.updated) push.push({ kind: 'entry', rec: stripLocal(r) }); });
+  const body = { action: 'sync', key: cfg.key, since: cfg.cursor || 0, records: push };
+  const res = await callSync(cfg.url, body, hidden && JSON.stringify(body).length < 60000);
+  syncBusy = false;
+  if (syncCfg() !== cfg) return;
+  if (res.ok) {
+    push.forEach(({ rec }) => { const r = findRec(rec.id); if (r && r.updated === rec.updated) r.su = r.updated; });
+    let changed = 0;
+    (Array.isArray(res.records) ? res.records : []).forEach((x) => {
+      if (!x || !x.rec) return;
+      const kind = x.kind === 'store' ? 'stores' : 'entries';
+      const clean = sanitize(kind, x.rec); if (!clean) return;
+      const mine = db[kind].find((r) => r.id === clean.id);
+      if (!mine) { clean.su = clean.updated; db[kind].push(clean); changed++; }
+      else if (clean.updated > (mine.updated || 0)) { for (const k of Object.keys(mine)) delete mine[k]; Object.assign(mine, clean); mine.su = clean.updated; changed++; }
+      else if (clean.updated === mine.updated) mine.su = mine.updated;
+    });
+    cfg.cursor = Number(res.cursor) || cfg.cursor; cfg.last = now();
+    saveDb(true);
+    setSyncState('ok');
+    if (changed) safeRender();
+    if (manual) toast(changed ? `Synced. ${plural(changed, 'change')} brought in.` : 'Synced. Everything is up to date.');
+  } else {
+    setSyncState(res.error === 'offline' || res.error === 'network' ? 'offline' : 'error', res.error);
+    if (manual) toast(syncErrorText(res.error));
+  }
+  if (syncAgain || (res.ok && unsynced().length)) { syncAgain = false; scheduleSync(400); }
+}
+async function connectSync(text) {
+  const p = parseSyncLink(text);
+  if (!p) return /\/dev$/.test((text || '').trim()) ? 'That is the test link. In Apps Script use Deploy > Manage deployments and copy the Web app link that ends in /exec.' : "That doesn't look like a sync link. It should start with https://script.google.com/macros/s/ and end with /exec.";
+  const key = p.key || randomKey();
+  const res = await callSync(p.url, { action: 'claim', key });
+  if (!res.ok) {
+    if (res.error === 'badkey' && !p.key) return 'Sync is already set up from another device. On that device, go to More > Sync > Link for another device, and paste that link here instead.';
+    if (res.error === 'badkey') return "That link's key doesn't match Google any more. Get a fresh link from a device that is syncing (More > Sync > Link for another device).";
+    if (res.error === 'network') return "Google didn't answer. Check you're online, and in Apps Script check Deploy > Manage deployments: Execute as Me, and Who has access Anyone (not Anyone with a Google account).";
+    return syncErrorText(res.error);
+  }
+  db.meta.sync = { url: p.url, key, cursor: 0, last: 0 };
+  db.stores.concat(db.entries).forEach((r) => { delete r.su; });
+  saveDb(true);
+  await syncNow();
+  return '';
+}
+function syncSetupSheet() {
+  openSheet(`<div class="sheetHead"><button class="textBtn" style="font-weight:400" id="sCancel">Cancel</button><b>Set up sync</b><span style="width:60px"></span></div>
+    <p class="sheetText">Paste the Web app link from Google (it ends in /exec), or the link from another device that is already syncing.</p>
+    <label class="fld"><span>Sync link</span><textarea id="syncLinkIn" rows="4" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></textarea></label>
+    <p class="syncErr" id="syncErr"></p>
+    <div class="sheetBtns"><button class="btn" id="syncGo">Connect</button></div>`);
+  $('#sCancel').onclick = () => closeSheet();
+  $('#syncLinkIn').oninput = () => { $('#syncErr').textContent = ''; };
+  $('#syncGo').onclick = async () => {
+    const b = $('#syncGo'); if (b.disabled) return;
+    if (!$('#syncLinkIn').value.trim()) { $('#syncErr').textContent = 'Paste the link first.'; return; }
+    b.disabled = true; b.textContent = 'Connecting…';
+    const err = await connectSync($('#syncLinkIn').value);
+    if (err) { if ($('#syncErr')) { $('#syncErr').textContent = err; b.disabled = false; b.textContent = 'Connect'; } return; }
+    closeSheet(); render(); toast('Sync is on. Your list is kept in your Google Sheet.');
+  };
+}
+function syncLinkSheet() {
+  const cfg = syncCfg(); if (!cfg) return;
+  const link = cfg.url + '#k=' + cfg.key;
+  openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>Link for another device</b><button class="textBtn" id="lDone">Done</button></div>
+    <p class="sheetText">On your PC, MacBook or someone else's phone, open the app, go to More > Sync > Set up sync, and paste this link.</p>
+    <label class="fld"><span>Link</span><textarea id="lText" rows="5" readonly>${esc(link)}</textarea></label>
+    <div class="sheetBtns"><button class="btn" id="lCopy">Copy link</button>${navigator.share ? '<button class="btn plain" id="lShare">Share</button>' : ''}</div>
+    <p class="sheetText" style="font-size:14px;color:var(--text2)">Treat it like a password: anyone with this link can see and change your list.</p>`);
+  $('#lDone').onclick = () => closeSheet();
+  $('#lCopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(link); toast('Link copied.'); }
+    catch (e) { const t = $('#lText'); t.focus(); t.select(); try { document.execCommand('copy'); toast('Link copied.'); } catch (e2) { toast('Select the link and copy it.'); } }
+  };
+  if ($('#lShare')) $('#lShare').onclick = () => navigator.share({ text: link }).catch(() => {});
+}
+window.addEventListener('online', () => scheduleSync(300));
+window.addEventListener('offline', () => { if (syncCfg()) setSyncState('offline', 'offline'); });
+document.addEventListener('visibilitychange', () => {
+  if (!syncCfg()) return;
+  if (document.visibilityState === 'visible') scheduleSync(200);
+  else if (unsynced().length && !syncBusy) syncNow(false, true);
+});
+setInterval(() => {
+  if (!syncCfg()) return;
+  if (document.visibilityState === 'visible' && now() - lastAttempt > 25000) syncNow();
+  else updateSyncUi();
+}, 30000);
+
 // ---------- appearance ----------
 const THEMEKEY = 'shoppingList.theme';
 function theme() { try { return localStorage.getItem(THEMEKEY) || 'dark'; } catch (e) { return 'dark'; } }
@@ -777,6 +976,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 ui.search = ''; ui.arrange = false;
 render();
+if (syncCfg()) scheduleSync(300);
 </script>
 </body>
 </html>
