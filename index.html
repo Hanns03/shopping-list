@@ -139,6 +139,15 @@ nav.tabs svg{width:26px;height:26px}
 .sheetText{margin:16px 20px 0;font-size:16px;line-height:1.45}
 .sheetBtns{display:flex;flex-direction:column;gap:10px;margin:20px 16px 0}
 .sheetBtns .btn{width:100%}
+#planSummary.withFold{margin-top:2px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.foldBtn{flex:none;border:0;background:var(--soft);color:var(--accentText);font-size:15px;font-weight:600;min-height:32px;padding:0 10px;border-radius:8px;display:inline-flex;align-items:center;gap:4px}
+.foldBtn svg{width:16px;height:16px}
+.swipe{position:relative;overflow:hidden;border-bottom:.5px solid var(--line);background:var(--card)}
+.swipe:last-child{border-bottom:0}
+.swipe .row.shop{border-bottom:0;touch-action:pan-y;transition:transform .2s ease;will-change:transform}
+.swipe.moving .row.shop,.swipe.moving .swipeBtn{transition:none}
+.swipeBtn{position:absolute;right:0;top:0;bottom:0;width:96px;border:0;background:#c62828;color:#fff;font-size:14px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;z-index:2;transform:translateX(100%);transition:transform .2s ease}
+.swipeBtn svg{width:22px;height:22px}
 #toast{position:fixed;left:50%;width:max-content;bottom:calc(72px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:60;background:#2c2c2e;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:15px;max-width:calc(100% - 32px);transition:opacity .2s,transform .2s;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
 #toast button{border:0;background:transparent;color:#8AB4FF;font-weight:700;min-height:36px;padding:0 8px;font-size:15px}
@@ -218,7 +227,7 @@ nav.tabs svg{width:26px;height:26px}
 
 <script>
 'use strict';
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '6, 30 Nov 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '7, 2 Dec 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -230,6 +239,9 @@ const ICON = {
   up:'<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>',
   down:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',
   right:'<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+  foldAll:'<svg viewBox="0 0 24 24"><path d="M7 4l5 5 5-5M7 20l5-5 5 5"/></svg>',
+  openAll:'<svg viewBox="0 0 24 24"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>',
+  cross:'<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>',
   pencil:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   cloud:(inner)=>'<svg viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 00.5-7.97A5.5 5.5 0 007.4 9.2 4.7 4.7 0 007 18.5z"/>' + inner + '</svg>',
   camera:'<svg viewBox="0 0 24 24"><path d="M4 8.5h3l1.6-2.5h6.8L17 8.5h3v10.5H4z"/><circle cx="12" cy="13.5" r="3.3"/></svg>',
@@ -376,8 +388,16 @@ function renderPlan() {
     let skip = false; try { skip = localStorage.getItem(WHOKEY + '.skip') === '1'; } catch (e) {}
     if (!skip) $('#planBanner').innerHTML = `<div class="banner"><div class="grow">Add your name, so the people you share the list with can see what you added or ticked.</div><button class="textBtn" data-act="whoSet">Add name</button><button class="ib" data-act="whoSkip" aria-label="Not now"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>`;
   }
+  $('#planSummary').classList.remove('withFold');
   if (ui.arrange) { $('#planSummary').textContent = 'Drag the handles to move things. Changes save straight away.'; $('#planBody').innerHTML = arrangeHtml(ui.planStore); return; }
   $('#planBody').innerHTML = searching ? searchHtml(ui.search.trim()) : planStoreHtml(ui.planStore);
+  const heads = searching ? [] : entriesOf(ui.planStore).filter((e) => e.type === 'heading');
+  const sumEl = $('#planSummary');
+  sumEl.classList.toggle('withFold', heads.length > 0);
+  if (heads.length) {
+    const anyOpen = heads.some((h) => !ui.collapsed[h.id]);
+    sumEl.innerHTML = `<span>${esc(sumEl.textContent)}</span><button class="foldBtn" data-act="${anyOpen ? 'foldAll' : 'openAll'}">${anyOpen ? ICON.foldAll + 'Fold all' : ICON.openAll + 'Open all'}</button>`;
+  }
   const chip = $('#planChips .chip.on'); if (chip && !searching) chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 function planStoreHtml(sid) {
@@ -438,6 +458,7 @@ $('#view-plan').addEventListener('click', (ev) => {
     if (a === 'addHeading') return addSheet({ type: 'heading' });
     if (a === 'arrange') { ui.arrange = true; ui.search = ''; searchEl.value = ''; $('#clearSearch').hidden = true; renderPlan(); window.scrollTo(0, 0); return; }
     if (a === 'arrangeDone') { ui.arrange = false; renderPlan(); return; }
+    if (a === 'foldAll' || a === 'openAll') { entriesOf(ui.planStore).filter((e) => e.type === 'heading').forEach((h) => { if (a === 'foldAll') ui.collapsed[h.id] = true; else delete ui.collapsed[h.id]; }); saveUi(); renderPlan(); return; }
     if (a === 'collapse') { const id = act.dataset.id; if (ui.collapsed[id]) delete ui.collapsed[id]; else ui.collapsed[id] = true; saveUi(); renderPlan(); return; }
     if (a === 'restore') return $('#fileIn').click();
     if (a === 'addStore') return storeSheet(null);
@@ -532,9 +553,10 @@ function renderShop() {
     }
     if (!sl && ui.shopStore !== 'all') html += `<div class="empty"><b>All done at ${esc(s.name)}</b>Everything is in the trolley.</div>`;
   }
-  if (got.length) html += `<div class="secLabel">In the trolley (${got.length})</div><div class="group">${got.sort((a, b) => a.pos - b.pos).map((e) => itemRow(e, 'shop')).join('')}</div>`;
+  if (got.length) html += `<div class="secLabel">In the trolley (${got.length})</div><div class="group">${got.sort((a, b) => a.pos - b.pos).map((e) => `<div class="swipe" data-sid="${e.id}"><button class="swipeBtn" data-act="remove" tabindex="-1" aria-label="Take ${esc(e.name)} off this shop">${ICON.cross}Remove</button>${itemRow(e, 'shop')}</div>`).join('')}</div>`;
   const where = ui.shopStore === 'all' ? '' : ' at ' + esc(storeById(ui.shopStore).name);
   html += `<button class="btn wide" data-act="finish">Finish shop${where}</button>`;
+  openSwipe = null;
   $('#shopBody').innerHTML = html;
 }
 $('#view-shop').addEventListener('click', (ev) => {
@@ -543,12 +565,63 @@ $('#view-shop').addEventListener('click', (ev) => {
   if (chip) { ui.shopStore = chip.dataset.store; saveUi(); renderShop(); window.scrollTo(0, 0); return; }
   const act = ev.target.closest('[data-act]');
   if (act && act.dataset.act === 'finish') return finishShop();
+  if (act && act.dataset.act === 'remove') { const w = act.closest('.swipe'); return removeFromShop(entryById(w.dataset.sid)); }
+  if (swipeJustMoved) return;
+  if (openSwipe) { closeSwipe(); return; }
   if (act && act.dataset.act === 'photo') { const r = act.closest('[data-id]'); if (r) openViewer(entryById(r.dataset.id)); return; }
   if (act && act.dataset.act === 'goPlan') { ui.tab = 'plan'; saveUi(); render(); return; }
   const row = ev.target.closest('.row.shop');
   if (row) toggleTrolley(entryById(row.dataset.id));
 });
 $('#view-shop').addEventListener('keydown', (ev) => { if ((ev.key === ' ' || ev.key === 'Enter') && ev.target.classList.contains('shop')) { ev.preventDefault(); toggleTrolley(entryById(ev.target.dataset.id)); } });
+// swipe a trolley item left to show Remove (takes it off this shop, keeps it on the list)
+const SWIPE_W = 96;
+let openSwipe = null, swipeJustMoved = false, sw = null;
+function setSwipe(w, x) {
+  // the red button follows the finger in from the right; the row itself only nudges left a little so the name stays readable
+  const r = w.querySelector('.row.shop'), btn = w.querySelector('.swipeBtn');
+  if (r) r.style.transform = x ? `translateX(${Math.round(x * 0.35)}px)` : '';
+  if (btn) btn.style.transform = x ? `translateX(${SWIPE_W + x}px)` : '';
+  w.dataset.open = x <= -SWIPE_W ? '1' : '';
+}
+function closeSwipe() { if (openSwipe) { setSwipe(openSwipe, 0); openSwipe = null; } }
+const shopView = $('#view-shop');
+shopView.addEventListener('pointerdown', (ev) => {
+  const w = ev.target.closest('.swipe');
+  if (!w || ev.target.closest('.swipeBtn') || ev.target.closest('a')) return;
+  sw = { w, x0: ev.clientX, y0: ev.clientY, base: openSwipe === w ? -SWIPE_W : 0, dx: 0, on: false, id: ev.pointerId };
+});
+shopView.addEventListener('pointermove', (ev) => {
+  if (!sw || ev.pointerId !== sw.id) return;
+  const dx = ev.clientX - sw.x0, dy = ev.clientY - sw.y0;
+  if (!sw.on) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; }
+    if (Math.abs(dx) < 10) return;
+    sw.on = true; sw.w.classList.add('moving');
+    if (openSwipe && openSwipe !== sw.w) closeSwipe();
+    try { sw.w.setPointerCapture(ev.pointerId); } catch (e) {}
+  }
+  sw.dx = dx;
+  setSwipe(sw.w, Math.max(-SWIPE_W - 30, Math.min(0, sw.base + dx)));
+});
+function endSwipe(ev) {
+  if (!sw || ev.pointerId !== sw.id) return;
+  const s = sw; sw = null;
+  if (!s.on) return;
+  s.w.classList.remove('moving');
+  const pos = s.base + s.dx;
+  if (pos < -SWIPE_W / 2) { setSwipe(s.w, -SWIPE_W); openSwipe = s.w; } else { setSwipe(s.w, 0); if (openSwipe === s.w) openSwipe = null; }
+  swipeJustMoved = true; setTimeout(() => { swipeJustMoved = false; }, 350);
+}
+shopView.addEventListener('pointerup', endSwipe);
+shopView.addEventListener('pointercancel', endSwipe);
+function removeFromShop(e) {
+  openSwipe = null;
+  if (!e) return;
+  const snap = snapshot([e]);
+  setNeed(e, false); touch(e); saveDb(); render();
+  toast(`${e.name} taken off this shop`, undoer(snap, 'Put back in the trolley'));
+}
 function toggleTrolley(e) { if (!e) return; e.trolley = !e.trolley; touch(e); saveDb(); render(); }
 async function finishShop() {
   const all = ui.shopStore === 'all';
@@ -769,11 +842,12 @@ function renderMore() {
     <div class="para">
       <p><b>During the week:</b> on Plan, tap anything you need. Use the search box to find things fast. The number on each store shows how many are ticked.</p>
       <p><b>At the shops:</b> open Shop and pick the store. Only ticked items show, in walking order. Tap each one as it goes in the trolley. Leave anything you can't find and it stays ticked for next time. Tap Finish shop when you're done.</p>
+      <p><b>Bought something early?</b> Tick it on Shop so it moves to In the trolley, then swipe it left and tap Remove. It comes off this shop but stays on your list for next time.</p>
       <p><b>Editing:</b> tap the three dots on an item to change its name, add a note or a web link, set a quantity for this shop, move it, copy it to another store or delete it.</p>
       <p><b>Adding:</b> tap + on Plan. Put each item on its own line to add several at once. If a search finds nothing, you can add it straight from there.</p>
       <p><b>Photos:</b> tap the three dots on an item, then Add photo. You can take one with the camera there and then, or pick one from your photos. Items with a photo show a Photo tag; tap it to see the photo. Replace or remove it the same way, or remove every photo at once here in More.</p>
       <p><b>Who added what:</b> with sync on, give each device a name (More > Sync > Your name). Items someone else added or ticked show "Added by" or "Ticked by" in orange. The line goes once the item is bought or unticked.</p>
-      <p><b>Re-ordering:</b> tap the arrows on Plan, then drag the handles. You can add section headings there too. Tap a heading on Plan to fold it away.</p>
+      <p><b>Re-ordering:</b> tap the arrows on Plan, then drag the handles. You can add section headings there too. Tap a heading on Plan to fold it away, or use Fold all to see just the headings, then tap the one you want. Open all brings everything back.</p>
       <p><b>Sync:</b> with sync on, changes go to Google a moment after you make them and other devices pick them up within about 30 seconds while they're open. Without signal, the app keeps working and catches up later. The cloud at the top of Plan shows how it's going; tap it to sync straight away.</p>
       <p><b>Keep it safe:</b> always open the app from its Home Screen icon, and back up now and then.</p>
     </div>
