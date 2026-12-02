@@ -153,6 +153,11 @@ nav.tabs svg{width:26px;height:26px}
 #toast button{border:0;background:transparent;color:#8AB4FF;font-weight:700;min-height:36px;padding:0 8px;font-size:15px}
 .syncErr{color:var(--danger);font-size:14px;margin:10px 20px 0;min-height:1em}
 .sync-ok{color:var(--accentText)}.sync-off{color:var(--text2)}.sync-err{color:var(--danger)}
+.qBtn{flex:none;min-width:30px;height:30px;margin-right:2px;border-radius:15px;border:1.5px solid var(--line);background:transparent;color:var(--text2);font-size:13px;font-weight:600;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.qBtn.set{border:0;background:var(--soft);color:var(--accentText);font-size:14px;font-weight:700;padding:0 9px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;line-height:30px}
+.qPad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 16px 0}
+.qPad button{height:56px;border-radius:12px;border:0;background:var(--card);font-size:22px;font-weight:700}
+.qPad button.on{background:var(--accent);color:var(--onAccent)}
 .phTag{display:inline-flex;align-items:center;gap:4px;margin-left:8px;vertical-align:2px;height:26px;padding:0 9px;border:0;border-radius:13px;background:var(--soft);color:var(--accentText);font-size:13px;font-weight:700;text-decoration:none}
 .phTag svg{width:15px;height:15px}
 .phBox{background:var(--card);border-radius:10px;padding:10px}
@@ -227,7 +232,7 @@ nav.tabs svg{width:26px;height:26px}
 
 <script>
 'use strict';
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '7, 2 Dec 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '8, 2 Dec 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -342,14 +347,15 @@ function itemRow(e, mode) {
   const by = byLine(e);
   if (by) sub.push(`<span class="by">${esc(by)}</span>`);
   const tag = e.photo ? `<button class="phTag" data-act="photo" aria-label="Show the photo of ${esc(e.name)}">${ICON.camera}Photo</button>` : '';
-  if (e.qty) sub.push(`<span class="qty">${esc(e.qty)}</span>`);
+  if (e.qty && mode === 'shop') sub.push(`<span class="qty">${esc(/^\d+$/.test(e.qty) ? 'x' + e.qty : e.qty)}</span>`);
   if (e.note) sub.push(`<span class="note">${esc(e.note)}</span>`);
   (e.links || []).forEach((l) => sub.push(`<a class="lk" href="${esc(l.url)}" target="_blank" rel="noopener">${ICON.link}${esc(l.label || 'Link')}</a>`));
   const subHtml = sub.length ? `<div class="sub">${sub.join('')}</div>` : '';
   if (mode === 'shop') {
     return `<div class="row shop${e.trolley ? ' got' : ''}" data-id="${e.id}" role="checkbox" tabindex="0" aria-checked="${!!e.trolley}"><span class="tick">${ICON.check}</span><div class="txt"><div class="nm">${esc(e.name)}${tag}</div>${subHtml}</div></div>`;
   }
-  const right = mode === 'arrange' ? `<span class="grip" data-act="grip" aria-label="Drag to move">${ICON.grip}</span>` : `<button class="ib" data-act="edit" aria-label="Edit ${esc(e.name)}">${ICON.dots}</button>`;
+  const qb = mode !== 'arrange' && e.need ? (e.qty ? `<button class="qBtn set" data-act="qty" aria-label="Quantity ${esc(e.qty)}, change">${esc(e.qty)}</button>` : `<button class="qBtn" data-act="qty" aria-label="Add a quantity">#</button>`) : '';
+  const right = mode === 'arrange' ? `<span class="grip" data-act="grip" aria-label="Drag to move">${ICON.grip}</span>` : qb + `<button class="ib" data-act="edit" aria-label="Edit ${esc(e.name)}">${ICON.dots}</button>`;
   return `<div class="row item${e.need ? ' need' : ''}" data-id="${e.id}" role="checkbox" tabindex="0" aria-checked="${!!e.need}"><span class="tick">${ICON.check}</span><div class="txt"><div class="nm">${esc(e.name)}${tag}</div>${subHtml}</div>${right}</div>`;
 }
 function groupsOf(sid) {
@@ -452,6 +458,7 @@ $('#view-plan').addEventListener('click', (ev) => {
     const a = act.dataset.act, row = act.closest('[data-id]');
     if (a === 'grip') return;
     if (a === 'edit' && row) return editEntry(entryById(row.dataset.id));
+    if (a === 'qty' && row) return qtySheet(entryById(row.dataset.id));
     if (a === 'photo' && row) return openViewer(entryById(row.dataset.id));
     if (a === 'add') return addSheet({});
     if (a === 'addFromSearch') return addSheet({ name: (ui.search || '').trim() });
@@ -652,6 +659,22 @@ function confirmSheet(title, text, okLabel, danger) {
     $('#cOk').onclick = () => closeSheet(true); $('#cNo').onclick = () => closeSheet(false);
   });
 }
+// quick quantity for this shop (version 8)
+function qtySheet(e) {
+  if (!e) return;
+  const cur = e.qty || '';
+  const nums = ['2', '3', '4', '5', '6', '8'];
+  openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>How many ${esc(e.name)}?</b><button class="textBtn" id="qDone">Done</button></div>
+    <p class="hint" style="margin:10px 20px 0">Just for this shop. Clears when you finish.</p>
+    <div class="qPad">${nums.map((n) => `<button data-n="${n}" class="${cur === n ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <label class="fld"><span>Or type</span><input id="qTxt" value="${nums.includes(cur) ? '' : esc(cur)}" placeholder="500 g, the big bag, half" autocomplete="off" enterkeyhint="done"></label>
+    <div class="sheetBtns"><button class="btn danger" id="qNone">No quantity</button></div>`);
+  const set = (v) => { v = String(v || '').trim().slice(0, 100); if (v !== (e.qty || '')) { e.qty = v; touch(e); saveDb(); } closeSheet(); render(); };
+  $('#sheet').querySelectorAll('.qPad button').forEach((b) => { b.onclick = () => set(b.dataset.n); });
+  $('#qNone').onclick = () => set('');
+  $('#qDone').onclick = () => { const t = $('#qTxt').value.trim(); set(t || (nums.includes(cur) ? cur : '')); };
+  $('#qTxt').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); $('#qDone').click(); } });
+}
 function storeOptions(sel, skip) { return stores().filter((s) => s.id !== skip).map((s) => `<option value="${s.id}"${s.id === sel ? ' selected' : ''}>${esc(s.name)}</option>`).join(''); }
 function sectionOptions(sid, keepLabel) {
   const hs = entriesOf(sid).filter((e) => e.type === 'heading');
@@ -842,6 +865,7 @@ function renderMore() {
     <div class="para">
       <p><b>During the week:</b> on Plan, tap anything you need. Use the search box to find things fast. The number on each store shows how many are ticked.</p>
       <p><b>At the shops:</b> open Shop and pick the store. Only ticked items show, in walking order. Tap each one as it goes in the trolley. Leave anything you can't find and it stays ticked for next time. Tap Finish shop when you're done.</p>
+      <p><b>Quantity:</b> once an item is ticked on Plan, a small grey # shows beside it. Tap it to pick 2, 3, 4, 5, 6 or 8, or type something like 500 g. It shows on Shop under the name and clears when the item is bought or unticked. No quantity means the usual amount.</p>
       <p><b>Bought something early?</b> Tick it on Shop so it moves to In the trolley, then swipe it left and tap Remove. It comes off this shop but stays on your list for next time.</p>
       <p><b>Editing:</b> tap the three dots on an item to change its name, add a note or a web link, set a quantity for this shop, move it, copy it to another store or delete it.</p>
       <p><b>Adding:</b> tap + on Plan. Put each item on its own line to add several at once. If a search finds nothing, you can add it straight from there.</p>
