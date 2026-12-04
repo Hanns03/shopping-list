@@ -156,7 +156,7 @@ nav.tabs svg{width:26px;height:26px}
 .foldBtn svg{width:16px;height:16px}
 .swipe{position:relative;overflow:hidden;border-bottom:.5px solid var(--line);background:var(--card)}
 .swipe:last-child{border-bottom:0}
-.swipe .row.shop{border-bottom:0;touch-action:pan-y;transition:transform .2s ease}
+.swipe .row.shop{border-bottom:0;transition:transform .2s ease}
 .swipe.moving .row.shop,.swipe.moving .swipeBtn{transition:none}
 .swipeBtn{position:absolute;right:0;top:0;bottom:0;width:96px;border:0;background:#c62828;color:#fff;font-size:14px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;z-index:2;transform:translateX(100%);transition:transform .2s ease}
 .swipeBtn svg{width:22px;height:22px}
@@ -262,7 +262,7 @@ nav.tabs svg{width:26px;height:26px}
 <script>
 'use strict';
 const SC = document.getElementById('scroller'); // version 9: the list scrolls inside this box, so the page itself never moves and the bottom bar and pop-up boxes stay put on iPhone
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.1, 4 Dec 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.2, 4 Dec 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -364,6 +364,7 @@ function undoer(snap, msg) { return () => { snap.forEach(({ r, c }) => { for (co
 // ---------- tabs ----------
 document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => { if (ui.tab === b.dataset.tab) { SC.scrollTo({ top: 0, behavior: 'smooth' }); return; } ui.tab = b.dataset.tab; ui.arrange = false; saveUi(); render(); SC.scrollTo(0, 0); }));
 function render() {
+  { const d = document.getElementById('swDbg'); if (d) d.hidden = ui.tab !== 'shop'; }
   for (const t of ['plan', 'shop', 'more']) { $('#view-' + t).hidden = ui.tab !== t; document.querySelector(`nav.tabs [data-tab="${t}"]`).classList.toggle('on', ui.tab === t); }
   if (ui.tab === 'plan') renderPlan(); else if (ui.tab === 'shop') renderShop(); else renderMore();
   const left = liveItems().filter((e) => e.need && !e.trolley).length;
@@ -642,10 +643,25 @@ function swipeMove(x, y, id) {
   setSwipe(sw.w, Math.max(-SWIPE_W - 30, Math.min(0, sw.base + dx)));
   return true;
 }
-shopView.addEventListener('touchstart', (ev) => { if (ev.touches.length !== 1) { sw = null; return; } const t = ev.touches[0]; swipeStart(ev.target, t.clientX, t.clientY, 'touch'); }, { passive: true });
-shopView.addEventListener('touchmove', (ev) => { const t = ev.touches[0]; if (t && swipeMove(t.clientX, t.clientY, 'touch') && ev.cancelable) ev.preventDefault(); }, { passive: false });
-shopView.addEventListener('touchend', () => endSwipe({ pointerId: 'touch' }));
-shopView.addEventListener('touchcancel', () => endSwipe({ pointerId: 'touch' }));
+// version 9.2: listen on the whole page and stop iPhone from treating a sideways swipe as its own gesture
+const inShop = (t) => t && t.closest && t.closest('#view-shop');
+document.addEventListener('touchstart', (ev) => { if (!inShop(ev.target)) return; if (ev.touches.length !== 1) { sw = null; return; } const t = ev.touches[0]; swipeStart(ev.target, t.clientX, t.clientY, 'touch'); }, { passive: true, capture: true });
+document.addEventListener('touchmove', (ev) => { if (!sw || sw.id !== 'touch') return; const t = ev.touches[0]; if (t && swipeMove(t.clientX, t.clientY, 'touch') && ev.cancelable) ev.preventDefault(); }, { passive: false, capture: true });
+document.addEventListener('touchend', () => endSwipe({ pointerId: 'touch' }), { capture: true });
+document.addEventListener('touchcancel', () => endSwipe({ pointerId: 'touch' }), { capture: true });
+// temporary swipe check (version 9.2): counts what the iPhone sends while swiping on Shop, shown in small grey text above the tab bar
+const swDbg = { start: 0, move: 0, side: 0, stop: 0, nostop: 0, end: 0, cancel: 0, pcancel: 0 };
+function swDbgShow() {
+  let el = document.getElementById('swDbg');
+  if (!el) { el = document.createElement('div'); el.id = 'swDbg'; el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:19;font-size:11px;color:var(--text2);text-align:center;pointer-events:none'; document.body.appendChild(el); }
+  el.hidden = ui.tab !== 'shop';
+  el.textContent = 'Swipe check  s' + swDbg.start + ' m' + swDbg.move + ' x' + swDbg.side + ' h' + swDbg.stop + ' n' + swDbg.nostop + ' e' + swDbg.end + ' c' + swDbg.cancel + '/' + swDbg.pcancel;
+}
+document.addEventListener('touchstart', (ev) => { if (inShop(ev.target) && ev.target.closest('.swipe')) { swDbg.start++; swDbgShow(); } }, { passive: true, capture: true });
+document.addEventListener('touchmove', (ev) => { if (!inShop(ev.target)) return; swDbg.move++; if (sw && sw.on) { swDbg.side++; if (ev.defaultPrevented) swDbg.stop++; else swDbg.nostop++; } swDbgShow(); }, { passive: true });
+document.addEventListener('touchend', (ev) => { if (inShop(ev.target)) { swDbg.end++; swDbgShow(); } }, { passive: true });
+document.addEventListener('touchcancel', (ev) => { if (inShop(ev.target)) { swDbg.cancel++; swDbgShow(); } }, { passive: true });
+document.addEventListener('pointercancel', (ev) => { if (inShop(ev.target)) { swDbg.pcancel++; swDbgShow(); } }, { passive: true });
 shopView.addEventListener('pointerdown', (ev) => {
   if (ev.pointerType !== 'mouse') return;
   const w = ev.target.closest('.swipe');
