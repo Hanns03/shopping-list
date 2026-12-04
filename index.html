@@ -262,7 +262,7 @@ nav.tabs svg{width:26px;height:26px}
 <script>
 'use strict';
 const SC = document.getElementById('scroller'); // version 9: the list scrolls inside this box, so the page itself never moves and the bottom bar and pop-up boxes stay put on iPhone
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.2, 4 Dec 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.3, 4 Dec 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -364,7 +364,6 @@ function undoer(snap, msg) { return () => { snap.forEach(({ r, c }) => { for (co
 // ---------- tabs ----------
 document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => { if (ui.tab === b.dataset.tab) { SC.scrollTo({ top: 0, behavior: 'smooth' }); return; } ui.tab = b.dataset.tab; ui.arrange = false; saveUi(); render(); SC.scrollTo(0, 0); }));
 function render() {
-  { const d = document.getElementById('swDbg'); if (d) d.hidden = ui.tab !== 'shop'; }
   for (const t of ['plan', 'shop', 'more']) { $('#view-' + t).hidden = ui.tab !== t; document.querySelector(`nav.tabs [data-tab="${t}"]`).classList.toggle('on', ui.tab === t); }
   if (ui.tab === 'plan') renderPlan(); else if (ui.tab === 'shop') renderShop(); else renderMore();
   const left = liveItems().filter((e) => e.need && !e.trolley).length;
@@ -580,6 +579,8 @@ function renderShop() {
   const got = scoped.filter((e) => e.trolley);
   const pct = Math.round((got.length / scoped.length) * 100);
   $('#shopProgress').innerHTML = `<div class="progress"><span>${got.length} of ${scoped.length} in the trolley</span><div class="track"><div class="fill" style="width:${pct}%"></div></div></div>`;
+  // version 9.3: every Shop item can be swiped left to Remove (not just the trolley)
+  const swipeRow = (e) => `<div class="swipe" data-sid="${e.id}"><button class="swipeBtn" data-act="remove" tabindex="-1" aria-label="Take ${esc(e.name)} off this shop">${ICON.cross}Remove</button>${itemRow(e, 'shop')}</div>`;
   let html = '';
   for (const s of scope) {
     const sl = left(s.id);
@@ -587,11 +588,11 @@ function renderShop() {
     for (const g of groupsOf(s.id)) {
       const todo = g.items.filter((e) => e.need && !e.trolley);
       if (!todo.length) continue;
-      html += (g.heading ? `<div class="secLabel">${esc(g.heading.name)}</div>` : '<div style="height:8px"></div>') + `<div class="group">${todo.map((e) => itemRow(e, 'shop')).join('')}</div>`;
+      html += (g.heading ? `<div class="secLabel">${esc(g.heading.name)}</div>` : '<div style="height:8px"></div>') + `<div class="group">${todo.map(swipeRow).join('')}</div>`;
     }
     if (!sl && ui.shopStore !== 'all') html += `<div class="empty"><b>All done at ${esc(s.name)}</b>Everything is in the trolley.</div>`;
   }
-  if (got.length) html += `<div class="secLabel">In the trolley (${got.length})</div><div class="group">${got.sort((a, b) => a.pos - b.pos).map((e) => `<div class="swipe" data-sid="${e.id}"><button class="swipeBtn" data-act="remove" tabindex="-1" aria-label="Take ${esc(e.name)} off this shop">${ICON.cross}Remove</button>${itemRow(e, 'shop')}</div>`).join('')}</div>`;
+  if (got.length) html += `<div class="secLabel">In the trolley (${got.length})</div><div class="group">${got.sort((a, b) => a.pos - b.pos).map(swipeRow).join('')}</div>`;
   const where = ui.shopStore === 'all' ? '' : ' at ' + esc(storeById(ui.shopStore).name);
   html += `<button class="btn wide" data-act="finish">Finish shop${where}</button>`;
   openSwipe = null;
@@ -612,7 +613,7 @@ $('#view-shop').addEventListener('click', (ev) => {
   if (row) toggleTrolley(entryById(row.dataset.id));
 });
 $('#view-shop').addEventListener('keydown', (ev) => { if ((ev.key === ' ' || ev.key === 'Enter') && ev.target.classList.contains('shop')) { ev.preventDefault(); toggleTrolley(entryById(ev.target.dataset.id)); } });
-// swipe a trolley item left to show Remove (takes it off this shop, keeps it on the list)
+// swipe a Shop item left to show Remove (takes it off this shop, keeps it on the list)
 const SWIPE_W = 96;
 let openSwipe = null, swipeJustMoved = false, sw = null;
 function setSwipe(w, x) {
@@ -649,19 +650,6 @@ document.addEventListener('touchstart', (ev) => { if (!inShop(ev.target)) return
 document.addEventListener('touchmove', (ev) => { if (!sw || sw.id !== 'touch') return; const t = ev.touches[0]; if (t && swipeMove(t.clientX, t.clientY, 'touch') && ev.cancelable) ev.preventDefault(); }, { passive: false, capture: true });
 document.addEventListener('touchend', () => endSwipe({ pointerId: 'touch' }), { capture: true });
 document.addEventListener('touchcancel', () => endSwipe({ pointerId: 'touch' }), { capture: true });
-// temporary swipe check (version 9.2): counts what the iPhone sends while swiping on Shop, shown in small grey text above the tab bar
-const swDbg = { start: 0, move: 0, side: 0, stop: 0, nostop: 0, end: 0, cancel: 0, pcancel: 0 };
-function swDbgShow() {
-  let el = document.getElementById('swDbg');
-  if (!el) { el = document.createElement('div'); el.id = 'swDbg'; el.style.cssText = 'position:fixed;left:8px;right:8px;bottom:calc(64px + env(safe-area-inset-bottom));z-index:19;font-size:11px;color:var(--text2);text-align:center;pointer-events:none'; document.body.appendChild(el); }
-  el.hidden = ui.tab !== 'shop';
-  el.textContent = 'Swipe check  s' + swDbg.start + ' m' + swDbg.move + ' x' + swDbg.side + ' h' + swDbg.stop + ' n' + swDbg.nostop + ' e' + swDbg.end + ' c' + swDbg.cancel + '/' + swDbg.pcancel;
-}
-document.addEventListener('touchstart', (ev) => { if (inShop(ev.target) && ev.target.closest('.swipe')) { swDbg.start++; swDbgShow(); } }, { passive: true, capture: true });
-document.addEventListener('touchmove', (ev) => { if (!inShop(ev.target)) return; swDbg.move++; if (sw && sw.on) { swDbg.side++; if (ev.defaultPrevented) swDbg.stop++; else swDbg.nostop++; } swDbgShow(); }, { passive: true });
-document.addEventListener('touchend', (ev) => { if (inShop(ev.target)) { swDbg.end++; swDbgShow(); } }, { passive: true });
-document.addEventListener('touchcancel', (ev) => { if (inShop(ev.target)) { swDbg.cancel++; swDbgShow(); } }, { passive: true });
-document.addEventListener('pointercancel', (ev) => { if (inShop(ev.target)) { swDbg.pcancel++; swDbgShow(); } }, { passive: true });
 shopView.addEventListener('pointerdown', (ev) => {
   if (ev.pointerType !== 'mouse') return;
   const w = ev.target.closest('.swipe');
@@ -695,9 +683,9 @@ shopView.addEventListener('pointercancel', endSwipe);
 function removeFromShop(e) {
   openSwipe = null;
   if (!e) return;
-  const snap = snapshot([e]);
+  const snap = snapshot([e]), wasIn = e.trolley;
   setNeed(e, false); touch(e); saveDb(); render();
-  toast(`${e.name} taken off this shop`, undoer(snap, 'Put back in the trolley'));
+  toast(`${e.name} taken off this shop`, undoer(snap, wasIn ? 'Put back in the trolley' : 'Put back on the list'));
 }
 function toggleTrolley(e) { if (!e) return; e.trolley = !e.trolley; touch(e); saveDb(); render(); }
 async function finishShop() {
@@ -938,7 +926,7 @@ function renderMore() {
       <p><b>At the shops:</b> open Shop and pick the store. Only ticked items show, in walking order. Tap each one as it goes in the trolley. Leave anything you can't find and it stays ticked for next time. Tap Finish shop when you're done.</p>
       <p><b>Quantity:</b> once an item is ticked on Plan, a small grey # shows beside it. Tap it to pick 2, 3, 4, 5, 6 or 8, or type something like 500 g. It shows on Shop under the name and clears when the item is bought or unticked. No quantity means the usual amount.</p>
       <p><b>Hey Siri:</b> once the shortcut is set up (More > Sync > Set up Hey Siri), say "Hey Siri, My Shopping List", then what you need, like "rolled oats from Aldi, quantity 3, and milk". Start with "tick off" to put things in the trolley, like "tick off milk and cheese", or "remove" to take something off the list. Anything Siri can't find is added as a new item (to Aldi unless you name a store).</p>
-      <p><b>Bought something early?</b> Tick it on Shop so it moves to In the trolley, then swipe it left and tap Remove. It comes off this shop but stays on your list for next time.</p>
+      <p><b>Don't need something after all?</b> On Shop, swipe any item left and tap Remove. It comes off this shop but stays on your list for next time.</p>
       <p><b>Editing:</b> tap the three dots on an item to change its name, add a note or a web link, set a quantity for this shop, move it, copy it to another store or delete it.</p>
       <p><b>Adding:</b> tap + on Plan. Put each item on its own line to add several at once. If a search finds nothing, you can add it straight from there.</p>
       <p><b>Photos:</b> tap the three dots on an item, then Add photo. You can take one with the camera there and then, or pick one from your photos. Items with a photo show a Photo tag; tap it to see the photo. Replace or remove it the same way, or remove every photo at once here in More.</p>
