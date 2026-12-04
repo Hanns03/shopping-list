@@ -1,5 +1,5 @@
 // Offline support. Change CACHE whenever any app file changes so phones pick up the update.
-const CACHE = 'shopping-list-v8';
+const CACHE = 'shopping-list-v9';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {

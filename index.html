@@ -12,6 +12,16 @@
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('shoppingList.theme')||'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-startup-image" href="launch-1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="launch-1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="launch-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="launch-1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="launch-828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="launch-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="launch-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="launch-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="launch-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="launch-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <title>Shopping List</title>
 <style>
 :root{--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--text2:#6c6c70;--line:rgba(60,60,67,.2);--accent:#1F4E9E;--accentText:#1F4E9E;--onAccent:#fff;--soft:rgba(31,78,158,.12);--danger:#c62828;--chip:#e4e4ea;--field:#e9e9ee;--by:#b4560f;color-scheme:light;
@@ -21,6 +31,8 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+#scroller{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 body{margin:0;background:var(--bg);color:var(--text);font:17px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -104,13 +116,13 @@ h1{font-size:30px;font-weight:700;margin:0;flex:1;letter-spacing:-.3px}
 .banner{margin:8px 12px 0;padding:12px 14px;border-radius:12px;background:var(--soft);font-size:15px;display:flex;gap:10px;align-items:center}
 .banner .grow{flex:1}
 #browserNote{background:#c62828;color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;font-size:15px;text-align:center}
-nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs{position:fixed;transform:translateZ(0);left:0;right:0;bottom:0;z-index:20;background:var(--card);border-top:.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs .in{max-width:640px;margin:0 auto;display:flex}
 nav.tabs button{flex:1;height:56px;border:0;background:transparent;color:var(--text2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:600;position:relative}
 nav.tabs button.on{color:var(--accentText)}
 nav.tabs svg{width:26px;height:26px}
 .badge{position:absolute;top:4px;left:calc(50% + 6px);min-width:19px;height:19px;border-radius:10px;background:var(--danger);color:#fff;font-size:12px;line-height:19px;padding:0 5px}
-.sheetWrap{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheetWrap{position:fixed;transform:translateZ(0);inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
 .sheetWrap[hidden]{display:none}
 .backdrop{position:absolute;inset:0;background:rgba(0,0,0,.4)}
 .sheet{position:relative;width:100%;max-width:640px;max-height:92vh;overflow:auto;background:var(--bg);border-radius:14px 14px 0 0;padding:0 0 calc(20px + env(safe-area-inset-bottom))}
@@ -144,7 +156,7 @@ nav.tabs svg{width:26px;height:26px}
 .foldBtn svg{width:16px;height:16px}
 .swipe{position:relative;overflow:hidden;border-bottom:.5px solid var(--line);background:var(--card)}
 .swipe:last-child{border-bottom:0}
-.swipe .row.shop{border-bottom:0;touch-action:pan-y;transition:transform .2s ease;will-change:transform}
+.swipe .row.shop{border-bottom:0;touch-action:pan-y;transition:transform .2s ease}
 .swipe.moving .row.shop,.swipe.moving .swipeBtn{transition:none}
 .swipeBtn{position:absolute;right:0;top:0;bottom:0;width:96px;border:0;background:#c62828;color:#fff;font-size:14px;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;z-index:2;transform:translateX(100%);transition:transform .2s ease}
 .swipeBtn svg{width:22px;height:22px}
@@ -180,9 +192,25 @@ nav.tabs svg{width:26px;height:26px}
 #vBody .vMsg{color:#b8b8bd;text-align:center;padding:30px;font-size:16px}
 #viewer .vHint{text-align:center;color:#8e8e93;font-size:14px;margin:0;padding:10px 0 calc(14px + env(safe-area-inset-bottom))}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* version 9: loading screen (option B, dark and calm) */
+#splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .35s ease}
+#splash.out{opacity:0;pointer-events:none}
+#splash .glow{position:relative;width:176px;height:176px;display:flex;align-items:center;justify-content:center}
+#splash .glow:before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(47,95,184,.55) 0%,rgba(47,95,184,0) 70%);animation:spPulse 1.6s ease-in-out infinite alternate}
+#splash img{position:relative;width:110px;height:110px;border-radius:25px}
+#splash .t{font-size:26px;font-weight:700;margin-top:10px;color:var(--text)}
+#splash .s{color:var(--accentText);font-size:16px;margin-top:8px;min-height:22px}
+#splash .spBar{position:absolute;bottom:calc(110px + env(safe-area-inset-bottom));left:50%;width:210px;margin-left:-105px;height:5px;border-radius:3px;background:var(--chip);overflow:hidden}
+#splash .spBar i{display:block;width:0;height:100%;background:#2F5FB8;border-radius:3px;animation:spFill 3s cubic-bezier(.2,.7,.3,1) forwards}
+#splash.done .spBar i{animation:none;width:100%;transition:width .2s}
+@keyframes spPulse{from{transform:scale(.85);opacity:.5}to{transform:scale(1.12);opacity:1}}
+@keyframes spFill{to{width:88%}}
+@media (prefers-reduced-motion:reduce){#splash .glow:before,#splash .spBar i{animation:none}#splash .spBar i{width:60%}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="glow"><img src="icon-512.png" alt=""></div><div class="t">Shopping List</div><div class="s" id="splashSub">Opening your list</div><div class="spBar"><i></i></div></div>
+<main id="scroller">
 <div id="browserNote" hidden>This is a browser tab. Open Shopping List from its Home Screen icon so your list is kept safely.</div>
 
 <div class="wrap">
@@ -215,6 +243,7 @@ nav.tabs svg{width:26px;height:26px}
     <div id="moreBody"></div>
   </section>
 </div>
+</main>
 
 <nav class="tabs" aria-label="Main">
   <div class="in">
@@ -232,7 +261,8 @@ nav.tabs svg{width:26px;height:26px}
 
 <script>
 'use strict';
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '8, 2 Dec 2026';
+const SC = document.getElementById('scroller'); // version 9: the list scrolls inside this box, so the page itself never moves and the bottom bar and pop-up boxes stay put on iPhone
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9, 4 Dec 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -332,7 +362,7 @@ function snapshot(recs) { return recs.map((r) => ({ r, c: JSON.parse(JSON.string
 function undoer(snap, msg) { return () => { snap.forEach(({ r, c }) => { for (const k of Object.keys(r)) delete r[k]; Object.assign(r, c); r.updated = now(); }); saveDb(); render(); toast(msg || 'Undone'); }; }
 
 // ---------- tabs ----------
-document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => { if (ui.tab === b.dataset.tab) { window.scrollTo({ top: 0, behavior: 'smooth' }); return; } ui.tab = b.dataset.tab; ui.arrange = false; saveUi(); render(); window.scrollTo(0, 0); }));
+document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('click', () => { if (ui.tab === b.dataset.tab) { SC.scrollTo({ top: 0, behavior: 'smooth' }); return; } ui.tab = b.dataset.tab; ui.arrange = false; saveUi(); render(); SC.scrollTo(0, 0); }));
 function render() {
   for (const t of ['plan', 'shop', 'more']) { $('#view-' + t).hidden = ui.tab !== t; document.querySelector(`nav.tabs [data-tab="${t}"]`).classList.toggle('on', ui.tab === t); }
   if (ui.tab === 'plan') renderPlan(); else if (ui.tab === 'shop') renderShop(); else renderMore();
@@ -453,7 +483,7 @@ $('#view-plan').addEventListener('click', (ev) => {
   if (ev.target.closest('a')) return;
   const act = ev.target.closest('[data-act]');
   const chip = ev.target.closest('[data-store]');
-  if (chip) { ui.planStore = chip.dataset.store; saveUi(); renderPlan(); window.scrollTo(0, 0); return; }
+  if (chip) { ui.planStore = chip.dataset.store; saveUi(); renderPlan(); SC.scrollTo(0, 0); return; }
   if (act) {
     const a = act.dataset.act, row = act.closest('[data-id]');
     if (a === 'grip') return;
@@ -463,7 +493,7 @@ $('#view-plan').addEventListener('click', (ev) => {
     if (a === 'add') return addSheet({});
     if (a === 'addFromSearch') return addSheet({ name: (ui.search || '').trim() });
     if (a === 'addHeading') return addSheet({ type: 'heading' });
-    if (a === 'arrange') { ui.arrange = true; ui.search = ''; searchEl.value = ''; $('#clearSearch').hidden = true; renderPlan(); window.scrollTo(0, 0); return; }
+    if (a === 'arrange') { ui.arrange = true; ui.search = ''; searchEl.value = ''; $('#clearSearch').hidden = true; renderPlan(); SC.scrollTo(0, 0); return; }
     if (a === 'arrangeDone') { ui.arrange = false; renderPlan(); return; }
     if (a === 'foldAll' || a === 'openAll') { entriesOf(ui.planStore).filter((e) => e.type === 'heading').forEach((h) => { if (a === 'foldAll') ui.collapsed[h.id] = true; else delete ui.collapsed[h.id]; }); saveUi(); renderPlan(); return; }
     if (a === 'collapse') { const id = act.dataset.id; if (ui.collapsed[id]) delete ui.collapsed[id]; else ui.collapsed[id] = true; saveUi(); renderPlan(); return; }
@@ -497,8 +527,8 @@ document.addEventListener('pointerdown', (ev) => {
   const loop = () => {
     if (!drag) return;
     const topLimit = $('#view-plan .bar').getBoundingClientRect().bottom + 50, bottomLimit = window.innerHeight - 110;
-    if (drag.y < topLimit) window.scrollBy(0, -Math.min(18, (topLimit - drag.y) / 3 + 4));
-    else if (drag.y > bottomLimit) window.scrollBy(0, Math.min(18, (drag.y - bottomLimit) / 3 + 4));
+    if (drag.y < topLimit) SC.scrollBy(0, -Math.min(18, (topLimit - drag.y) / 3 + 4));
+    else if (drag.y > bottomLimit) SC.scrollBy(0, Math.min(18, (drag.y - bottomLimit) / 3 + 4));
     moveTo(drag.y);
     drag.raf = requestAnimationFrame(loop);
   };
@@ -569,7 +599,7 @@ function renderShop() {
 $('#view-shop').addEventListener('click', (ev) => {
   if (ev.target.closest('a')) return;
   const chip = ev.target.closest('[data-store]');
-  if (chip) { ui.shopStore = chip.dataset.store; saveUi(); renderShop(); window.scrollTo(0, 0); return; }
+  if (chip) { ui.shopStore = chip.dataset.store; saveUi(); renderShop(); SC.scrollTo(0, 0); return; }
   const act = ev.target.closest('[data-act]');
   if (act && act.dataset.act === 'finish') return finishShop();
   if (act && act.dataset.act === 'remove') { const w = act.closest('.swipe'); return removeFromShop(entryById(w.dataset.sid)); }
@@ -640,7 +670,7 @@ async function finishShop() {
   if (!ok) return;
   const snap = snapshot(got);
   got.forEach((e) => { setNeed(e, false); touch(e); });
-  saveDb(); render(); window.scrollTo(0, 0);
+  saveDb(); render(); SC.scrollTo(0, 0);
   toast(`Shop finished. ${plural(got.length, 'item')} cleared.`, undoer(snap, 'Shop put back'));
 }
 
@@ -858,6 +888,7 @@ function renderMore() {
       <div class="mrow"><div class="grow">Your name on this device<small>${me() ? esc(me()) : 'Not set. Others see your changes unmarked.'}</small></div><button class="textBtn" data-act="whoSet">${me() ? 'Change' : 'Add'}</button></div>
       <div class="mrow"><button class="act" data-act="syncNow">Sync now</button></div>
       <div class="mrow"><button class="act" data-act="syncLink">Invite another device</button></div>
+      <div class="mrow"><button class="act" data-act="siriSetup">Set up Hey Siri</button></div>
       <div class="mrow"><button class="act" data-act="syncStop" style="color:var(--danger)">Stop syncing on this device</button></div>
     </div>` : `<div class="para"><p>Keep this list the same on your phone, PC and MacBook, and let other people add to it if you want. The list is kept in a Google Sheet that only your Google account can open.</p></div>
     <div class="list" style="margin-top:8px"><div class="mrow"><button class="act" data-act="syncSetup">Set up sync</button></div></div>`}
@@ -866,6 +897,7 @@ function renderMore() {
       <p><b>During the week:</b> on Plan, tap anything you need. Use the search box to find things fast. The number on each store shows how many are ticked.</p>
       <p><b>At the shops:</b> open Shop and pick the store. Only ticked items show, in walking order. Tap each one as it goes in the trolley. Leave anything you can't find and it stays ticked for next time. Tap Finish shop when you're done.</p>
       <p><b>Quantity:</b> once an item is ticked on Plan, a small grey # shows beside it. Tap it to pick 2, 3, 4, 5, 6 or 8, or type something like 500 g. It shows on Shop under the name and clears when the item is bought or unticked. No quantity means the usual amount.</p>
+      <p><b>Hey Siri:</b> once the shortcut is set up (More > Sync > Set up Hey Siri), say "Hey Siri, Shopping List", then what you need, like "rolled oats from Aldi, quantity 3, and milk". Start with "tick off" to put things in the trolley, like "tick off milk and cheese", or "remove" to take something off the list. Anything Siri can't find is added as a new item (to Aldi unless you name a store).</p>
       <p><b>Bought something early?</b> Tick it on Shop so it moves to In the trolley, then swipe it left and tap Remove. It comes off this shop but stays on your list for next time.</p>
       <p><b>Editing:</b> tap the three dots on an item to change its name, add a note or a web link, set a quantity for this shop, move it, copy it to another store or delete it.</p>
       <p><b>Adding:</b> tap + on Plan. Put each item on its own line to add several at once. If a search finds nothing, you can add it straight from there.</p>
@@ -888,6 +920,7 @@ $('#view-more').addEventListener('click', async (ev) => {
   if (a === 'syncSetup') return syncSetupSheet();
   if (a === 'syncNow') return syncNow(true);
   if (a === 'syncLink') return syncLinkSheet();
+  if (a === 'siriSetup') return siriSheet();
   if (a === 'whoSet') return whoSheet();
   if (a === 'syncStop') {
     const ok = await confirmSheet('Stop syncing on this device?', "Your list stays on this device, but changes here won't reach your other devices any more, and theirs won't reach this one. You can connect again later.", 'Stop syncing', true);
@@ -1150,6 +1183,34 @@ async function copyText(text, done) {
     ta.remove();
   }
 }
+// version 9: "Hey Siri, Shopping List". An Apple Shortcut sends what you say to the Google script, which ticks or adds items and answers in a sentence.
+function siriLink(cfg) { return cfg.url + '?action=voice&format=text&key=' + encodeURIComponent(cfg.key) + (me() ? '&who=' + encodeURIComponent(me()) : '') + '&text='; }
+function siriSheet() {
+  const cfg = syncCfg(); if (!cfg) return;
+  const link = siriLink(cfg);
+  openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>Hey Siri</b><button class="textBtn" id="vDone">Done</button></div>
+    <p class="sheetText">Say <b>"Hey Siri, Shopping List"</b>. Siri asks what you need, then you say it, like <i>"rolled oats from Aldi, quantity 3, and milk"</i>. In the shop, start with <i>"tick off"</i> to put things in the trolley, like <i>"tick off milk, cheese and yoghurt"</i>. Start with <i>"remove"</i> to take something off the list. Siri tells you what it did, and your list catches up within 30 seconds.</p>
+    <p class="sheetText" style="font-size:14px;color:var(--text2)">It needs a shortcut made once in Apple's Shortcuts app on your iPhone; the guide shows each step. Copy this link first and paste it into the shortcut's Text box.</p>
+    <div class="sheetBtns"><button class="btn" id="vCopy">Copy Siri link</button></div>
+    ${me() ? '' : '<p class="sheetText" style="font-size:14px;color:var(--by)">Tip: set Your name on this device first (More > Sync), so other people see "Added by" with your name.</p>'}
+    <div class="mhead" style="padding-left:20px">Try it here</div>
+    <label class="fld"><span>Type what you would say</span><input id="vText" placeholder="rolled oats from Aldi, 3, and milk" autocomplete="off" enterkeyhint="send"></label>
+    <div class="sheetBtns"><button class="btn plain" id="vTry">Send</button></div>
+    <p class="sheetText" id="vSay" style="color:var(--accentText)" aria-live="polite"></p>
+    <p class="sheetText" style="font-size:14px;color:var(--text2)">Treat the link like a password: anyone with it can change your list.</p>`);
+  $('#vDone').onclick = () => closeSheet();
+  $('#vCopy').onclick = () => copyText(link, 'Siri link copied. Paste it into the shortcut.');
+  const go = async () => {
+    const t = $('#vText').value.trim(); if (!t) return;
+    $('#vSay').textContent = 'Sending...';
+    const res = await callSync(cfg.url, { action: 'voice', key: cfg.key, text: t, who: me() });
+    if (res.ok && res.say) { $('#vSay').textContent = 'Siri would say: ' + res.say; $('#vText').value = ''; pendingRender = true; scheduleSync(100); }
+    else if (res.error === 'badaction') $('#vSay').textContent = 'Your Google script needs the version 6 update first (see READ-ME-FIRST).';
+    else $('#vSay').textContent = syncErrorText(res.error);
+  };
+  $('#vTry').onclick = go;
+  $('#vText').addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); go(); } });
+}
 function syncLinkSheet() {
   const cfg = syncCfg(); if (!cfg) return;
   const code = syncCodeOf(cfg), msg = inviteText(code);
@@ -1163,6 +1224,12 @@ function syncLinkSheet() {
   $('#lCopyMsg').onclick = () => copyText(msg, 'Invitation copied.');
   if ($('#lShare')) $('#lShare').onclick = () => navigator.share({ text: msg }).catch(() => {});
 }
+// version 9: iPhone can leave the page nudged out of place after the keyboard closes or the app comes back to the front; put it back
+function settlePage() { const f = document.activeElement; if (f && /^(INPUT|TEXTAREA|SELECT)$/.test(f.tagName) && f.type !== 'file') return; if (window.scrollY || document.documentElement.scrollTop || document.body.scrollTop) { window.scrollTo(0, 0); document.body.scrollTop = 0; } }
+document.addEventListener('focusout', () => setTimeout(settlePage, 60));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(settlePage, 60); });
+window.addEventListener('pageshow', settlePage);
+if (window.visualViewport) visualViewport.addEventListener('resize', () => setTimeout(settlePage, 60));
 window.addEventListener('online', () => scheduleSync(300));
 window.addEventListener('offline', () => { if (syncCfg()) setSyncState('offline', 'offline'); });
 document.addEventListener('visibilitychange', () => {
@@ -1339,7 +1406,21 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 ui.search = ''; ui.arrange = false;
 render();
 photoTidyLocal();
-if (syncCfg()) scheduleSync(300);
+// version 9: the loading screen stays until the first sync is done (3 seconds at most), then fades into the app
+function hideSplash() {
+  const sp = $('#splash'); if (!sp || sp.classList.contains('out')) return;
+  sp.classList.add('done');
+  setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 400); }, Math.max(150, 700 - performance.now()));
+}
+if (syncCfg() && navigator.onLine !== false) {
+  $('#splashSub').textContent = 'Getting the latest from Google';
+  clearTimeout(syncTimer);
+  Promise.race([syncNow(), new Promise((r) => setTimeout(r, 3000))]).then(hideSplash, hideSplash);
+} else {
+  if (syncCfg()) scheduleSync(300);
+  hideSplash();
+}
+setTimeout(hideSplash, 5000); // never leave it up
 </script>
 </body>
 </html>
