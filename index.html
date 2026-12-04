@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Shopping">
+<meta name="apple-mobile-web-app-title" content="My Shopping">
 <meta name="theme-color" id="themeColor" content="#000000">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('shoppingList.theme')||'dark';}catch(e){document.documentElement.dataset.theme='dark';}</script>
 <link rel="manifest" href="manifest.webmanifest">
@@ -22,7 +22,7 @@
 <link rel="apple-touch-startup-image" href="launch-1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="launch-750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="launch-1242x2208.png" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
-<title>Shopping List</title>
+<title>My Shopping</title>
 <style>
 :root{--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--text2:#6c6c70;--line:rgba(60,60,67,.2);--accent:#1F4E9E;--accentText:#1F4E9E;--onAccent:#fff;--soft:rgba(31,78,158,.12);--danger:#c62828;--chip:#e4e4ea;--field:#e9e9ee;--by:#b4560f;color-scheme:light;
 --c-blue:#2f6fdf;--c-purple:#8a4fd8;--c-green:#2e9d4f;--c-orange:#e8742a;--c-teal:#13a3a3;--c-red:#d93b3b;--c-pink:#d9468f;--c-yellow:#c9a20a;--c-grey:#8e8e93}
@@ -209,9 +209,9 @@ nav.tabs svg{width:26px;height:26px}
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="glow"><img src="icon-512.png" alt=""></div><div class="t">Shopping List</div><div class="s" id="splashSub">Opening your list</div><div class="spBar"><i></i></div></div>
+<div id="splash" aria-hidden="true"><div class="glow"><img src="icon-512.png" alt=""></div><div class="t">My Shopping</div><div class="s" id="splashSub">Opening your list</div><div class="spBar"><i></i></div></div>
 <main id="scroller">
-<div id="browserNote" hidden>This is a browser tab. Open Shopping List from its Home Screen icon so your list is kept safely.</div>
+<div id="browserNote" hidden>This is a browser tab. Open My Shopping from its Home Screen icon so your list is kept safely.</div>
 
 <div class="wrap">
   <section id="view-plan" class="view" hidden>
@@ -262,7 +262,7 @@ nav.tabs svg{width:26px;height:26px}
 <script>
 'use strict';
 const SC = document.getElementById('scroller'); // version 9: the list scrolls inside this box, so the page itself never moves and the bottom bar and pop-up boxes stay put on iPhone
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.3, 4 Dec 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.4, 4 Dec 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -925,7 +925,7 @@ function renderMore() {
       <p><b>During the week:</b> on Plan, tap anything you need. Use the search box to find things fast. The number on each store shows how many are ticked.</p>
       <p><b>At the shops:</b> open Shop and pick the store. Only ticked items show, in walking order. Tap each one as it goes in the trolley. Leave anything you can't find and it stays ticked for next time. Tap Finish shop when you're done.</p>
       <p><b>Quantity:</b> once an item is ticked on Plan, a small grey # shows beside it. Tap it to pick 2, 3, 4, 5, 6 or 8, or type something like 500 g. It shows on Shop under the name and clears when the item is bought or unticked. No quantity means the usual amount.</p>
-      <p><b>Hey Siri:</b> once the shortcut is set up (More > Sync > Set up Hey Siri), say "Hey Siri, My Shopping List", then what you need, like "rolled oats from Aldi, quantity 3, and milk". Start with "tick off" to put things in the trolley, like "tick off milk and cheese", or "remove" to take something off the list. Anything Siri can't find is added as a new item (to Aldi unless you name a store).</p>
+      <p><b>Hey Siri:</b> once the shortcut is set up (More > Sync > Set up Hey Siri), say "Hey Siri, My Shopping", then what you need, like "rolled oats from Aldi, quantity 3, and milk". Start with "tick off" to put things in the trolley, like "tick off milk and cheese", or "remove" to take something off the list. Anything Siri can't find is added as a new item (to Aldi unless you name a store).</p>
       <p><b>Don't need something after all?</b> On Shop, swipe any item left and tap Remove. It comes off this shop but stays on your list for next time.</p>
       <p><b>Editing:</b> tap the three dots on an item to change its name, add a note or a web link, set a quantity for this shop, move it, copy it to another store or delete it.</p>
       <p><b>Adding:</b> tap + on Plan. Put each item on its own line to add several at once. If a search finds nothing, you can add it straight from there.</p>
@@ -935,7 +935,7 @@ function renderMore() {
       <p><b>Sync:</b> with sync on, changes go to Google a moment after you make them and other devices pick them up within about 30 seconds while they're open. Without signal, the app keeps working and catches up later. The cloud at the top of Plan shows how it's going; tap it to sync straight away.</p>
       <p><b>Keep it safe:</b> always open the app from its Home Screen icon, and back up now and then.</p>
     </div>
-    <p class="hint" style="text-align:center;margin:20px">Shopping List, version ${VERSION}</p>`;
+    <p class="hint" style="text-align:center;margin:20px">My Shopping, version ${VERSION}</p>`;
   updateSyncUi();
   photoUsage();
 }
@@ -1034,7 +1034,7 @@ $('#fileIn').addEventListener('change', async () => {
     if (res.stores) bits.push(plural(res.stores, 'store') + ' added');
     if (res.updated) bits.push(plural(res.updated, 'change') + ' brought in');
     toast(bits.length ? bits.join(', ') + '.' : 'Nothing new in that file. Your list already has it all.');
-  } catch (e) { toast("That file isn't a Shopping List backup."); }
+  } catch (e) { toast("That file isn't a My Shopping backup."); }
 });
 
 // ---------- sync ----------
@@ -1217,7 +1217,7 @@ function siriSheet() {
   const cfg = syncCfg(); if (!cfg) return;
   const link = siriLink(cfg);
   openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>Hey Siri</b><button class="textBtn" id="vDone">Done</button></div>
-    <p class="sheetText">Say <b>"Hey Siri, My Shopping List"</b>. Siri asks what you need, then you say it, like <i>"rolled oats from Aldi, quantity 3, and milk"</i>. In the shop, start with <i>"tick off"</i> to put things in the trolley, like <i>"tick off milk, cheese and yoghurt"</i>. Start with <i>"remove"</i> to take something off the list. Siri tells you what it did, and your list catches up within 30 seconds.</p>
+    <p class="sheetText">Say <b>"Hey Siri, My Shopping"</b>. Siri asks what you need, then you say it, like <i>"rolled oats from Aldi, quantity 3, and milk"</i>. In the shop, start with <i>"tick off"</i> to put things in the trolley, like <i>"tick off milk, cheese and yoghurt"</i>. Start with <i>"remove"</i> to take something off the list. Siri tells you what it did, and your list catches up within 30 seconds.</p>
     <p class="sheetText" style="font-size:14px;color:var(--text2)">It needs a shortcut made once in Apple's Shortcuts app on your iPhone; the guide shows each step. Copy this link first and paste it into the shortcut's Text box.</p>
     <div class="sheetBtns"><button class="btn" id="vCopy">Copy Siri link</button></div>
     ${me() ? '' : '<p class="sheetText" style="font-size:14px;color:var(--by)">Tip: set Your name on this device first (More > Sync), so other people see "Added by" with your name.</p>'}
