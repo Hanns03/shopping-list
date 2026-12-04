@@ -262,7 +262,7 @@ nav.tabs svg{width:26px;height:26px}
 <script>
 'use strict';
 const SC = document.getElementById('scroller'); // version 9: the list scrolls inside this box, so the page itself never moves and the bottom bar and pop-up boxes stay put on iPhone
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9, 4 Dec 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.1, 4 Dec 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -623,13 +623,37 @@ function setSwipe(w, x) {
 }
 function closeSwipe() { if (openSwipe) { setSwipe(openSwipe, 0); openSwipe = null; } }
 const shopView = $('#view-shop');
+// version 9.1: on iPhone the swipe uses touch events (the list now scrolls inside its own box, and iPhone was taking pointer swipes for itself); the mouse still uses pointer events
+function swipeStart(target, x, y, id) {
+  const w = target.closest('.swipe');
+  if (!w || target.closest('.swipeBtn') || target.closest('a')) return;
+  sw = { w, x0: x, y0: y, base: openSwipe === w ? -SWIPE_W : 0, dx: 0, on: false, id };
+}
+function swipeMove(x, y, id) {
+  if (!sw || id !== sw.id) return false;
+  const dx = x - sw.x0, dy = y - sw.y0;
+  if (!sw.on) {
+    if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { sw = null; return false; }
+    if (Math.abs(dx) < 10) return Math.abs(dx) > Math.abs(dy);
+    sw.on = true; sw.w.classList.add('moving');
+    if (openSwipe && openSwipe !== sw.w) closeSwipe();
+  }
+  sw.dx = dx;
+  setSwipe(sw.w, Math.max(-SWIPE_W - 30, Math.min(0, sw.base + dx)));
+  return true;
+}
+shopView.addEventListener('touchstart', (ev) => { if (ev.touches.length !== 1) { sw = null; return; } const t = ev.touches[0]; swipeStart(ev.target, t.clientX, t.clientY, 'touch'); }, { passive: true });
+shopView.addEventListener('touchmove', (ev) => { const t = ev.touches[0]; if (t && swipeMove(t.clientX, t.clientY, 'touch') && ev.cancelable) ev.preventDefault(); }, { passive: false });
+shopView.addEventListener('touchend', () => endSwipe({ pointerId: 'touch' }));
+shopView.addEventListener('touchcancel', () => endSwipe({ pointerId: 'touch' }));
 shopView.addEventListener('pointerdown', (ev) => {
+  if (ev.pointerType !== 'mouse') return;
   const w = ev.target.closest('.swipe');
   if (!w || ev.target.closest('.swipeBtn') || ev.target.closest('a')) return;
   sw = { w, x0: ev.clientX, y0: ev.clientY, base: openSwipe === w ? -SWIPE_W : 0, dx: 0, on: false, id: ev.pointerId };
 });
 shopView.addEventListener('pointermove', (ev) => {
-  if (!sw || ev.pointerId !== sw.id) return;
+  if (ev.pointerType !== 'mouse' || !sw || ev.pointerId !== sw.id) return;
   const dx = ev.clientX - sw.x0, dy = ev.clientY - sw.y0;
   if (!sw.on) {
     if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; }
@@ -897,7 +921,7 @@ function renderMore() {
       <p><b>During the week:</b> on Plan, tap anything you need. Use the search box to find things fast. The number on each store shows how many are ticked.</p>
       <p><b>At the shops:</b> open Shop and pick the store. Only ticked items show, in walking order. Tap each one as it goes in the trolley. Leave anything you can't find and it stays ticked for next time. Tap Finish shop when you're done.</p>
       <p><b>Quantity:</b> once an item is ticked on Plan, a small grey # shows beside it. Tap it to pick 2, 3, 4, 5, 6 or 8, or type something like 500 g. It shows on Shop under the name and clears when the item is bought or unticked. No quantity means the usual amount.</p>
-      <p><b>Hey Siri:</b> once the shortcut is set up (More > Sync > Set up Hey Siri), say "Hey Siri, Shopping List", then what you need, like "rolled oats from Aldi, quantity 3, and milk". Start with "tick off" to put things in the trolley, like "tick off milk and cheese", or "remove" to take something off the list. Anything Siri can't find is added as a new item (to Aldi unless you name a store).</p>
+      <p><b>Hey Siri:</b> once the shortcut is set up (More > Sync > Set up Hey Siri), say "Hey Siri, My Shopping List", then what you need, like "rolled oats from Aldi, quantity 3, and milk". Start with "tick off" to put things in the trolley, like "tick off milk and cheese", or "remove" to take something off the list. Anything Siri can't find is added as a new item (to Aldi unless you name a store).</p>
       <p><b>Bought something early?</b> Tick it on Shop so it moves to In the trolley, then swipe it left and tap Remove. It comes off this shop but stays on your list for next time.</p>
       <p><b>Editing:</b> tap the three dots on an item to change its name, add a note or a web link, set a quantity for this shop, move it, copy it to another store or delete it.</p>
       <p><b>Adding:</b> tap + on Plan. Put each item on its own line to add several at once. If a search finds nothing, you can add it straight from there.</p>
@@ -1189,7 +1213,7 @@ function siriSheet() {
   const cfg = syncCfg(); if (!cfg) return;
   const link = siriLink(cfg);
   openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>Hey Siri</b><button class="textBtn" id="vDone">Done</button></div>
-    <p class="sheetText">Say <b>"Hey Siri, Shopping List"</b>. Siri asks what you need, then you say it, like <i>"rolled oats from Aldi, quantity 3, and milk"</i>. In the shop, start with <i>"tick off"</i> to put things in the trolley, like <i>"tick off milk, cheese and yoghurt"</i>. Start with <i>"remove"</i> to take something off the list. Siri tells you what it did, and your list catches up within 30 seconds.</p>
+    <p class="sheetText">Say <b>"Hey Siri, My Shopping List"</b>. Siri asks what you need, then you say it, like <i>"rolled oats from Aldi, quantity 3, and milk"</i>. In the shop, start with <i>"tick off"</i> to put things in the trolley, like <i>"tick off milk, cheese and yoghurt"</i>. Start with <i>"remove"</i> to take something off the list. Siri tells you what it did, and your list catches up within 30 seconds.</p>
     <p class="sheetText" style="font-size:14px;color:var(--text2)">It needs a shortcut made once in Apple's Shortcuts app on your iPhone; the guide shows each step. Copy this link first and paste it into the shortcut's Text box.</p>
     <div class="sheetBtns"><button class="btn" id="vCopy">Copy Siri link</button></div>
     ${me() ? '' : '<p class="sheetText" style="font-size:14px;color:var(--by)">Tip: set Your name on this device first (More > Sync), so other people see "Added by" with your name.</p>'}
