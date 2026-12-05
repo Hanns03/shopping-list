@@ -262,7 +262,7 @@ nav.tabs svg{width:26px;height:26px}
 <script>
 'use strict';
 const SC = document.getElementById('scroller'); // version 9: the list scrolls inside this box, so the page itself never moves and the bottom bar and pop-up boxes stay put on iPhone
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.4, 4 Dec 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.5, 5 Dec 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -925,7 +925,7 @@ function renderMore() {
       <p><b>During the week:</b> on Plan, tap anything you need. Use the search box to find things fast. The number on each store shows how many are ticked.</p>
       <p><b>At the shops:</b> open Shop and pick the store. Only ticked items show, in walking order. Tap each one as it goes in the trolley. Leave anything you can't find and it stays ticked for next time. Tap Finish shop when you're done.</p>
       <p><b>Quantity:</b> once an item is ticked on Plan, a small grey # shows beside it. Tap it to pick 2, 3, 4, 5, 6 or 8, or type something like 500 g. It shows on Shop under the name and clears when the item is bought or unticked. No quantity means the usual amount.</p>
-      <p><b>Hey Siri:</b> once the shortcut is set up (More > Sync > Set up Hey Siri), say "Hey Siri, My Shopping", then what you need, like "rolled oats from Aldi, quantity 3, and milk". Start with "tick off" to put things in the trolley, like "tick off milk and cheese", or "remove" to take something off the list. Anything Siri can't find is added as a new item (to Aldi unless you name a store).</p>
+      <p><b>Hey Siri:</b> once the shortcut is set up (More > Sync > Set up Hey Siri), say "Hey Siri, My Shopping", then what you need, like "rolled oats from Aldi, quantity 3, and milk". Start with "tick off" to put things in the trolley, like "tick off milk and cheese", or "remove" to take something off the list. If Siri hears something that isn't on your list, it asks first, like "Add Foil to Aldi as new?" or "Did you mean Almond milk, or is Oman milk new?". Answer yes, no or new. To add something straight away, say it with "as new", like "foil as new". When a word fits several items, Siri asks which one, and you just say the name.</p>
       <p><b>Don't need something after all?</b> On Shop, swipe any item left and tap Remove. It comes off this shop but stays on your list for next time.</p>
       <p><b>Editing:</b> tap the three dots on an item to change its name, add a note or a web link, set a quantity for this shop, move it, copy it to another store or delete it.</p>
       <p><b>Adding:</b> tap + on Plan. Put each item on its own line to add several at once. If a search finds nothing, you can add it straight from there.</p>
