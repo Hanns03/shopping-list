@@ -267,7 +267,7 @@ nav.tabs svg{width:26px;height:26px}
 <script>
 'use strict';
 const SC = document.getElementById('scroller'); // version 9: the list scrolls inside this box, so the page itself never moves and the bottom bar and pop-up boxes stay put on iPhone
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.7, 10 Dec 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.8, 11 Dec 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -1431,9 +1431,17 @@ if (navigator.storage && navigator.storage.persist) navigator.storage.persist().
 window.addEventListener('storage', (ev) => { if (ev.key === KEY) { db = loadDb(); render(); } });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   const hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-  let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController && !reloaded) { reloaded = true; location.reload(); } });
+  // version 9.8: look for a new version on every open and every time the app comes back to the front,
+  // so an upload reaches the iPhone without removing and re-adding the icon
+  let swReg = null, reloaded = false, reloadWaiting = false;
+  const checkUpdate = () => { if (swReg && navigator.onLine !== false) swReg.update().catch(() => {}); };
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((r) => { swReg = r; setTimeout(checkUpdate, 1500); }).catch(() => {});
+  const busy = () => !$('#sheetWrap').hidden || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName));
+  const doReload = () => { if (reloaded) return; if (busy()) { reloadWaiting = true; return; } reloaded = true; location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) doReload(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (reloadWaiting) doReload(); else checkUpdate(); } });
+  window.addEventListener('pageshow', checkUpdate);
+  setInterval(checkUpdate, 30 * 60 * 1000);
 }
 ui.search = ''; ui.arrange = false;
 render();
