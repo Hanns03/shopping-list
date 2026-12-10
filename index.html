@@ -163,6 +163,13 @@ nav.tabs svg{width:26px;height:26px}
 #toast{position:fixed;left:50%;width:max-content;bottom:calc(72px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:60;background:#2c2c2e;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:15px;max-width:calc(100% - 32px);transition:opacity .2s,transform .2s;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
 #toast button{border:0;background:transparent;color:#8AB4FF;font-weight:700;min-height:36px;padding:0 8px;font-size:15px}
+.tapUndo{position:fixed;left:10px;right:10px;max-width:620px;margin:0 auto;bottom:calc(66px + env(safe-area-inset-bottom));z-index:61;background:#2c2c2e;color:#fff;border-radius:14px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;transform:translateY(20px) translateZ(0);pointer-events:none;transition:opacity .2s,transform .2s}
+.tapUndo.show{opacity:1;transform:translateZ(0);pointer-events:auto}
+.tapUndo .tuTxt{flex:1;min-width:0}
+.tapUndo .tuMain{font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.tapUndo .tuSub{font-size:12.5px;color:#a1a1a6;margin-top:1px}
+.tapUndo button{flex:none;border:0;background:#2F5FB8;color:#fff;font-weight:700;font-size:16px;border-radius:10px;min-height:44px;padding:0 16px;display:flex;align-items:center;gap:6px}
+.tapUndo button svg{width:18px;height:18px}
 .syncErr{color:var(--danger);font-size:14px;margin:10px 20px 0;min-height:1em}
 .sync-ok{color:var(--accentText)}.sync-off{color:var(--text2)}.sync-err{color:var(--danger)}
 .qCol{flex:none;box-sizing:border-box;min-width:34px;height:34px;margin-right:12px;border-radius:17px;border:1.5px solid var(--line);color:var(--text2);font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;padding:0 2px}
@@ -259,6 +266,7 @@ nav.tabs svg{width:26px;height:26px}
 </nav>
 
 <div class="sheetWrap" id="sheetWrap" hidden><div class="backdrop" id="backdrop"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="tapUndo" class="tapUndo" role="status" aria-live="polite"><div class="tuTxt"><div class="tuMain" id="tuMain"></div><div class="tuSub" id="tuSub"></div></div><button id="tuBtn"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>Undo</button></div>
 <div id="toast" role="status" aria-live="polite"><span id="toastMsg"></span><button id="toastUndo" hidden>Undo</button></div>
 <input type="file" id="fileIn" accept=".json,application/json" class="sr" tabindex="-1" aria-hidden="true">
 <input type="file" id="photoIn" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
@@ -267,7 +275,7 @@ nav.tabs svg{width:26px;height:26px}
 <script>
 'use strict';
 const SC = document.getElementById('scroller'); // version 9: the list scrolls inside this box, so the page itself never moves and the bottom bar and pop-up boxes stay put on iPhone
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.8, 11 Dec 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.9, 11 Dec 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -357,6 +365,7 @@ function sectionEnd(sid, headingId, exclude) {
 // ---------- undo + toast ----------
 let toastTimer = null, undoFn = null;
 function toast(msg, undo) {
+  hideTapUndo();
   $('#toastMsg').textContent = msg; undoFn = undo || null;
   $('#toastUndo').hidden = !undo;
   $('#toast').classList.add('show');
@@ -516,9 +525,41 @@ $('#view-plan').addEventListener('click', (ev) => {
 $('#view-plan').addEventListener('keydown', (ev) => { if ((ev.key === ' ' || ev.key === 'Enter') && ev.target.classList.contains('item')) { ev.preventDefault(); toggleNeed(entryById(ev.target.dataset.id)); } });
 function toggleNeed(e) {
   if (!e) return;
+  const snap = JSON.parse(JSON.stringify(e));
   setNeed(e, !e.need);
   touch(e); saveDb(); render();
+  pushTap(e, snap, e.need ? 'ticked' : 'unticked');
 }
+
+// ---------- undo after a tap (version 9.9) ----------
+// one bar for the latest tap; each Undo steps back one tap; the last 10 taps (up to 2 minutes old) are kept
+const TAP_KEEP = 10, TAP_AGE = 120000, TAP_SHOW = 5000;
+let taps = [], tapTimer = null;
+function tapLabel(t) { return `${t.name} ${t.what}`; }
+function showTapUndo(main, sub, canUndo) {
+  $('#toast').classList.remove('show');
+  $('#tuMain').textContent = main; $('#tuSub').textContent = sub || '';
+  $('#tuBtn').hidden = !canUndo;
+  $('#tapUndo').classList.add('show');
+  clearTimeout(tapTimer); tapTimer = setTimeout(hideTapUndo, canUndo ? TAP_SHOW : 2200);
+}
+function hideTapUndo() { clearTimeout(tapTimer); const b = $('#tapUndo'); if (b) b.classList.remove('show'); }
+function liveTaps() { const t0 = now() - TAP_AGE; taps = taps.filter((t) => t.at >= t0 && entryById(t.id)); return taps; }
+function pushTap(e, snap, what) {
+  taps.push({ id: e.id, snap, name: e.name, what, at: now() });
+  if (taps.length > TAP_KEEP) taps.shift();
+  showTapUndo(tapLabel(taps[taps.length - 1]), 'Tap Undo to put it back', true);
+}
+function undoTap() {
+  const list = liveTaps(); const t = list.pop();
+  if (!t) { hideTapUndo(); return; }
+  const r = entryById(t.id);
+  if (r) { for (const k of Object.keys(r)) delete r[k]; Object.assign(r, t.snap); r.updated = now(); saveDb(); render(); }
+  const prev = list[list.length - 1];
+  if (prev) showTapUndo(`${t.name} put back`, `${tapLabel(prev)}: tap Undo to put it back too`, true);
+  else showTapUndo(`${t.name} put back`, '', false);
+}
+$('#tuBtn').addEventListener('click', undoTap);
 
 // drag to arrange
 let drag = null;
@@ -693,7 +734,7 @@ function removeFromShop(e) {
   setNeed(e, false); touch(e); saveDb(); render();
   toast(`${e.name} taken off this shop`, undoer(snap, wasIn ? 'Put back in the trolley' : 'Put back on the list'));
 }
-function toggleTrolley(e) { if (!e) return; e.trolley = !e.trolley; touch(e); saveDb(); render(); }
+function toggleTrolley(e) { if (!e) return; const snap = JSON.parse(JSON.stringify(e)); e.trolley = !e.trolley; touch(e); saveDb(); render(); pushTap(e, snap, e.trolley ? 'in the trolley' : 'back on the list'); }
 async function finishShop() {
   const all = ui.shopStore === 'all';
   const scoped = liveItems().filter((e) => e.need && (all || e.storeId === ui.shopStore));
@@ -928,6 +969,7 @@ function renderMore() {
     <div class="para">
       <p><b>During the week:</b> on Plan, tap anything you need. Use the search box to find things fast. The number on each store shows how many are ticked.</p>
       <p><b>At the shops:</b> open Shop and pick the store. Only ticked items show, in walking order. Tap each one as it goes in the trolley. Leave anything you can't find and it stays ticked for next time. Tap Finish shop when you're done.</p>
+      <p><b>Tapped the wrong thing?</b> After every tick on Plan or Shop a bar shows what you did, with a big blue Undo. Each Undo steps back one tap, and the app remembers your last 10 taps for a couple of minutes.</p>
       <p><b>Quantity:</b> every ticked item starts at 1, shown in a small grey ring on Plan. Tap it to pick another number or type something like 500 g. On Shop the amount shows in the Qty column on the right: a plain grey 1, or anything else in a blue box. It goes back to 1 when the item is bought or unticked.</p>
       <p><b>Hey Siri:</b> once the shortcut is set up (More > Sync > Set up Hey Siri), say "Hey Siri, My Shopping", then what you need, like "rolled oats from Aldi, quantity 3, and milk". Start with "tick off" to put things in the trolley, like "tick off milk and cheese", or "remove" to take something off the list. If Siri hears something that isn't on your list, it asks first, like "Add Foil to Aldi as new?" or "Did you mean Almond milk, or is Oman milk new?". Answer yes, no or new. To add something straight away, say it with "as new", like "foil as new". When a word fits several items, Siri asks which one, and you just say the name.</p>
       <p><b>Don't need something after all?</b> On Shop, swipe any item left and tap Remove. It comes off this shop but stays on your list for next time.</p>
