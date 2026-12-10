@@ -165,11 +165,11 @@ nav.tabs svg{width:26px;height:26px}
 #toast button{border:0;background:transparent;color:#8AB4FF;font-weight:700;min-height:36px;padding:0 8px;font-size:15px}
 .syncErr{color:var(--danger);font-size:14px;margin:10px 20px 0;min-height:1em}
 .sync-ok{color:var(--accentText)}.sync-off{color:var(--text2)}.sync-err{color:var(--danger)}
-.qCol{flex:none;min-width:44px;text-align:center;color:var(--text2);font-size:17px;margin-right:8px}
-.qCol.set{max-width:96px;background:var(--soft);color:var(--accentText);font-weight:800;border-radius:10px;padding:4px 8px;line-height:1.2;overflow-wrap:anywhere}
-.qCol.long{font-size:14px}
+.qCol{flex:none;box-sizing:border-box;min-width:34px;height:34px;margin-right:12px;border-radius:17px;border:1.5px solid var(--line);color:var(--text2);font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;padding:0 2px}
+.qCol.set{border:0;background:var(--soft);color:var(--accentText);font-size:16px;font-weight:800;max-width:110px;padding:0 11px}
+.qCol.long{height:auto;min-height:34px;font-size:13px;line-height:1.2;padding:5px 11px;text-align:center;overflow-wrap:anywhere}
 .got .qCol{opacity:.55}
-.secLabel .qHd{margin-left:auto;margin-right:22px}
+.secLabel .qHd{margin-left:auto;margin-right:18px}
 .qBtn{flex:none;min-width:30px;height:30px;margin-right:2px;border-radius:15px;border:1.5px solid var(--line);background:transparent;color:var(--text2);font-size:13px;font-weight:600;padding:0;display:inline-flex;align-items:center;justify-content:center}
 .qBtn.set{border:0;background:var(--soft);color:var(--accentText);font-size:14px;font-weight:700;padding:0 9px;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;line-height:30px}
 .qPad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 16px 0}
@@ -267,7 +267,7 @@ nav.tabs svg{width:26px;height:26px}
 <script>
 'use strict';
 const SC = document.getElementById('scroller'); // version 9: the list scrolls inside this box, so the page itself never moves and the bottom bar and pop-up boxes stay put on iPhone
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.6, 10 Dec 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.7, 10 Dec 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
