@@ -30,7 +30,7 @@
 @media (prefers-color-scheme:dark){:root[data-theme="auto"]{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--text2:#a1a1a6;--line:rgba(120,120,128,.45);--accent:#2F5FB8;--accentText:#8AB4FF;--onAccent:#fff;--soft:rgba(47,95,184,.32);--danger:#ff6b6b;--chip:#2c2c2e;--field:#2c2c2e;--by:#ffb27a;color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
 #scroller{position:fixed;inset:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
 body{margin:0;background:var(--bg);color:var(--text);font:17px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
@@ -163,8 +163,11 @@ nav.tabs svg{width:26px;height:26px}
 #toast{position:fixed;left:50%;width:max-content;bottom:calc(72px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;z-index:60;background:#2c2c2e;color:#fff;border-radius:12px;padding:10px 10px 10px 16px;display:flex;align-items:center;gap:12px;font-size:15px;max-width:calc(100% - 32px);transition:opacity .2s,transform .2s;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 #toast.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
 #toast button{border:0;background:transparent;color:#8AB4FF;font-weight:700;min-height:36px;padding:0 8px;font-size:15px}
-.tapUndo{position:fixed;left:10px;right:10px;max-width:620px;margin:0 auto;bottom:calc(66px + env(safe-area-inset-bottom));z-index:61;background:#2c2c2e;color:#fff;border-radius:14px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;transform:translateY(20px) translateZ(0);pointer-events:none;transition:opacity .2s,transform .2s}
+.tapUndo{position:fixed;left:10px;right:10px;max-width:620px;margin:0 auto;bottom:calc(66px + env(safe-area-inset-bottom));z-index:45;background:#2c2c2e;color:#fff;border-radius:14px;padding:8px 8px 8px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);opacity:0;transform:translateY(20px) translateZ(0);pointer-events:none;transition:opacity .2s,transform .2s}
 .tapUndo.show{opacity:1;transform:translateZ(0);pointer-events:auto}
+.tapUndo.fading{pointer-events:auto}
+.tapUndo{min-height:62px;touch-action:manipulation}
+.tapUndo button:disabled{background:#3a3a3c;color:#8e8e93}
 .tapUndo .tuTxt{flex:1;min-width:0}
 .tapUndo .tuMain{font-size:16px;font-weight:600;overflow-wrap:anywhere}
 .tapUndo .tuSub{font-size:12.5px;color:#a1a1a6;margin-top:1px}
@@ -172,7 +175,7 @@ nav.tabs svg{width:26px;height:26px}
 .tapUndo button svg{width:18px;height:18px}
 .syncErr{color:var(--danger);font-size:14px;margin:10px 20px 0;min-height:1em}
 .sync-ok{color:var(--accentText)}.sync-off{color:var(--text2)}.sync-err{color:var(--danger)}
-.qCol{flex:none;box-sizing:border-box;min-width:34px;height:34px;margin-right:12px;border-radius:17px;border:1.5px solid var(--line);color:var(--text2);font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;padding:0 2px}
+.qCol{font-family:inherit;background:transparent;cursor:pointer;flex:none;box-sizing:border-box;min-width:34px;height:34px;margin-right:12px;border-radius:17px;border:1.5px solid var(--line);color:var(--text2);font-size:15px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;padding:0 2px}
 .qCol.set{border:0;background:var(--soft);color:var(--accentText);font-size:16px;font-weight:800;max-width:110px;padding:0 11px}
 .qCol.long{height:auto;min-height:34px;font-size:13px;line-height:1.2;padding:5px 11px;text-align:center;overflow-wrap:anywhere}
 .got .qCol{opacity:.55}
@@ -275,7 +278,7 @@ nav.tabs svg{width:26px;height:26px}
 <script>
 'use strict';
 const SC = document.getElementById('scroller'); // version 9: the list scrolls inside this box, so the page itself never moves and the bottom bar and pop-up boxes stay put on iPhone
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.9, 11 Dec 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.10, 11 Dec 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -397,7 +400,7 @@ function itemRow(e, mode) {
   (e.links || []).forEach((l) => sub.push(`<a class="lk" href="${esc(l.url)}" target="_blank" rel="noopener">${ICON.link}${esc(l.label || 'Link')}</a>`));
   const subHtml = sub.length ? `<div class="sub">${sub.join('')}</div>` : '';
   if (mode === 'shop') {
-    return `<div class="row shop${e.trolley ? ' got' : ''}" data-id="${e.id}" role="checkbox" tabindex="0" aria-checked="${!!e.trolley}"><span class="tick">${ICON.check}</span><div class="txt"><div class="nm">${esc(e.name)}${tag}</div>${subHtml}</div>${!isOne(e.qty) ? `<span class="qCol set${e.qty.length > 4 ? ' long' : ''}">${esc(e.qty)}</span>` : '<span class="qCol">1</span>'}</div>`;
+    return `<div class="row shop${e.trolley ? ' got' : ''}" data-id="${e.id}" role="checkbox" tabindex="0" aria-checked="${!!e.trolley}"><span class="tick">${ICON.check}</span><div class="txt"><div class="nm">${esc(e.name)}${tag}</div>${subHtml}</div>${!isOne(e.qty) ? `<button class="qCol set${e.qty.length > 4 ? ' long' : ''}" data-act="qty" aria-label="Quantity ${esc(e.qty)}, change">${esc(e.qty)}</button>` : '<button class="qCol" data-act="qty" aria-label="Quantity 1, change">1</button>'}</div>`;
   }
   const qb = mode !== 'arrange' && e.need ? (!isOne(e.qty) ? `<button class="qBtn set" data-act="qty" aria-label="Quantity ${esc(e.qty)}, change">${esc(e.qty)}</button>` : `<button class="qBtn" data-act="qty" aria-label="Quantity 1, change">1</button>`) : '';
   const right = mode === 'arrange' ? `<span class="grip" data-act="grip" aria-label="Drag to move">${ICON.grip}</span>` : qb + `<button class="ib" data-act="edit" aria-label="Edit ${esc(e.name)}">${ICON.dots}</button>`;
@@ -536,25 +539,47 @@ function toggleNeed(e) {
 const TAP_KEEP = 10, TAP_AGE = 120000, TAP_SHOW = 5000;
 let taps = [], tapTimer = null;
 function tapLabel(t) { return `${t.name} ${t.what}`; }
+// version 9.10: the bar keeps its size, the Undo button never disappears under a finger (it greys out instead),
+// the bar keeps catching taps while it fades and for a moment after, and it stays up while a finger is on it
+let tapHiddenAt = 0, tapHold = false;
 function showTapUndo(main, sub, canUndo) {
   $('#toast').classList.remove('show');
-  $('#tuMain').textContent = main; $('#tuSub').textContent = sub || '';
-  $('#tuBtn').hidden = !canUndo;
-  $('#tapUndo').classList.add('show');
-  clearTimeout(tapTimer); tapTimer = setTimeout(hideTapUndo, canUndo ? TAP_SHOW : 2200);
+  $('#tuMain').textContent = main; $('#tuSub').textContent = sub || (canUndo ? '' : 'Nothing more to undo');
+  $('#tuBtn').disabled = !canUndo;
+  const b = $('#tapUndo'); b.classList.remove('fading'); b.classList.add('show');
+  armTapTimer(canUndo ? TAP_SHOW : 2200);
 }
-function hideTapUndo() { clearTimeout(tapTimer); const b = $('#tapUndo'); if (b) b.classList.remove('show'); }
+function armTapTimer(ms) { clearTimeout(tapTimer); tapTimer = setTimeout(() => { if (tapHold) armTapTimer(1500); else hideTapUndo(); }, ms); }
+function hideTapUndo() {
+  clearTimeout(tapTimer); const b = $('#tapUndo'); if (!b || !b.classList.contains('show')) return;
+  b.classList.remove('show'); b.classList.add('fading'); tapHiddenAt = now();
+  setTimeout(() => { if (!b.classList.contains('show')) b.classList.remove('fading'); }, 600);
+}
+// a tap that lands where the bar was, just after it went, is swallowed instead of ticking the row underneath
+function tapThroughGuard(ev) {
+  if (now() - tapHiddenAt > 700 || !$('#sheetWrap').hidden) return false;
+  const r = $('#tapUndo').getBoundingClientRect(), y = ev.clientY;
+  if (y && y >= r.top - 8 && y <= r.bottom + 8) { ev.preventDefault(); ev.stopPropagation(); return true; }
+  return false;
+}
+document.addEventListener('click', (ev) => { if (!ev.target.closest('#tapUndo')) tapThroughGuard(ev); }, true);
+$('#tapUndo').addEventListener('touchstart', () => { tapHold = true; }, { passive: true });
+$('#tapUndo').addEventListener('touchend', () => { tapHold = false; }, { passive: true });
+$('#tapUndo').addEventListener('touchcancel', () => { tapHold = false; }, { passive: true });
+$('#tapUndo').addEventListener('click', (ev) => { if (!ev.target.closest('#tuBtn')) ev.stopPropagation(); });
 function liveTaps() { const t0 = now() - TAP_AGE; taps = taps.filter((t) => t.at >= t0 && entryById(t.id)); return taps; }
 function pushTap(e, snap, what) {
   taps.push({ id: e.id, snap, name: e.name, what, at: now() });
   if (taps.length > TAP_KEEP) taps.shift();
   showTapUndo(tapLabel(taps[taps.length - 1]), 'Tap Undo to put it back', true);
 }
+let lastUndoAt = 0;
 function undoTap() {
+  if (now() - lastUndoAt < 250) return; lastUndoAt = now();   // a bounced double tap counts once
   const list = liveTaps(); const t = list.pop();
   if (!t) { hideTapUndo(); return; }
   const r = entryById(t.id);
-  if (r) { for (const k of Object.keys(r)) delete r[k]; Object.assign(r, t.snap); r.updated = now(); saveDb(); render(); }
+  if (r) { const keepPos = r.pos; for (const k of Object.keys(r)) delete r[k]; Object.assign(r, t.snap); if (keepPos != null) r.pos = keepPos; r.updated = now(); saveDb(); try { render(); } catch (e) { console.error(e); } }
   const prev = list[list.length - 1];
   if (prev) showTapUndo(`${t.name} put back`, `${tapLabel(prev)}: tap Undo to put it back too`, true);
   else showTapUndo(`${t.name} put back`, '', false);
@@ -655,6 +680,7 @@ $('#view-shop').addEventListener('click', (ev) => {
   if (swipeJustMoved) return;
   if (openSwipe) { closeSwipe(); return; }
   if (act && act.dataset.act === 'photo') { const r = act.closest('[data-id]'); if (r) openViewer(entryById(r.dataset.id)); return; }
+  if (act && act.dataset.act === 'qty') { const r = act.closest('[data-id]'); if (r) qtySheet(entryById(r.dataset.id)); return; }
   if (act && act.dataset.act === 'goPlan') { ui.tab = 'plan'; saveUi(); render(); return; }
   const row = ev.target.closest('.row.shop');
   if (row) toggleTrolley(entryById(row.dataset.id));
@@ -680,6 +706,7 @@ function swipeStart(target, x, y, id) {
 }
 function swipeMove(x, y, id) {
   if (!sw || id !== sw.id) return false;
+  if (!sw.w.isConnected) { sw = null; return false; }
   const dx = x - sw.x0, dy = y - sw.y0;
   if (!sw.on) {
     if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { sw = null; return false; }
@@ -693,10 +720,14 @@ function swipeMove(x, y, id) {
 }
 // version 9.2: listen on the whole page and stop iPhone from treating a sideways swipe as its own gesture
 const inShop = (t) => t && t.closest && t.closest('#view-shop');
-document.addEventListener('touchstart', (ev) => { if (!inShop(ev.target)) return; if (ev.touches.length !== 1) { sw = null; return; } const t = ev.touches[0]; swipeStart(ev.target, t.clientX, t.clientY, 'touch'); }, { passive: true, capture: true });
+document.addEventListener('touchstart', (ev) => { fingerDown = true; fingerAt = now(); if (sw && sw.id === 'touch') sw = null; if (!inShop(ev.target)) return; if (ev.touches.length !== 1) { sw = null; return; } const t = ev.touches[0]; swipeStart(ev.target, t.clientX, t.clientY, 'touch'); }, { passive: true, capture: true });
 document.addEventListener('touchmove', (ev) => { if (!sw || sw.id !== 'touch') return; const t = ev.touches[0]; if (t && swipeMove(t.clientX, t.clientY, 'touch') && ev.cancelable) ev.preventDefault(); }, { passive: false, capture: true });
-document.addEventListener('touchend', () => endSwipe({ pointerId: 'touch' }), { capture: true });
-document.addEventListener('touchcancel', () => endSwipe({ pointerId: 'touch' }), { capture: true });
+// version 9.10: a list refresh (sync) waits until the finger is lifted, so the row under the finger is never swapped mid-tap
+let fingerDown = false, fingerAt = 0;
+const fingerBusy = () => fingerDown && now() - fingerAt < 2500;   // never hold a refresh back for long, even if iPhone loses a touchend
+const fingerUp = (ev) => { if (ev.touches && ev.touches.length) return; fingerDown = false; endSwipe({ pointerId: 'touch' }); if (pendingRender && $('#sheetWrap').hidden && !drag) { pendingRender = false; setTimeout(render, 0); } };
+document.addEventListener('touchend', fingerUp, { capture: true });
+document.addEventListener('touchcancel', fingerUp, { capture: true });
 shopView.addEventListener('pointerdown', (ev) => {
   if (ev.pointerType !== 'mouse') return;
   const w = ev.target.closest('.swipe');
@@ -753,6 +784,7 @@ async function finishShop() {
 let sheetClose = null;
 function openSheet(html, onClose) {
   $('#toast').classList.remove('show');
+  clearTimeout(tapTimer); $('#tapUndo').classList.remove('show', 'fading');   // version 9.10: the Undo bar never sits over a box's buttons
   $('#sheet').innerHTML = html; $('#sheetWrap').hidden = false; $('#sheet').scrollTop = 0; sheetClose = onClose || null;
 }
 function closeSheet(result) { $('#sheetWrap').hidden = true; $('#sheet').innerHTML = ''; const f = sheetClose; sheetClose = null; if (f) f(result); if (pendingRender) { pendingRender = false; render(); } }
@@ -970,7 +1002,7 @@ function renderMore() {
       <p><b>During the week:</b> on Plan, tap anything you need. Use the search box to find things fast. The number on each store shows how many are ticked.</p>
       <p><b>At the shops:</b> open Shop and pick the store. Only ticked items show, in walking order. Tap each one as it goes in the trolley. Leave anything you can't find and it stays ticked for next time. Tap Finish shop when you're done.</p>
       <p><b>Tapped the wrong thing?</b> After every tick on Plan or Shop a bar shows what you did, with a big blue Undo. Each Undo steps back one tap, and the app remembers your last 10 taps for a couple of minutes.</p>
-      <p><b>Quantity:</b> every ticked item starts at 1, shown in a small grey ring on Plan. Tap it to pick another number or type something like 500 g. On Shop the amount shows in the Qty column on the right: a plain grey 1, or anything else in a blue box. It goes back to 1 when the item is bought or unticked.</p>
+      <p><b>Quantity:</b> every ticked item starts at 1, shown in a small grey ring on Plan. Tap it to pick another number or type something like 500 g. On Shop the amount shows in the Qty column on the right: a plain grey 1, or anything else in a blue box. It goes back to 1 when the item is bought or unticked. On Shop, tap the circle to change it on the spot, for example when there were only 2 of the 4 you wanted.</p>
       <p><b>Hey Siri:</b> once the shortcut is set up (More > Sync > Set up Hey Siri), say "Hey Siri, My Shopping", then what you need, like "rolled oats from Aldi, quantity 3, and milk". Start with "tick off" to put things in the trolley, like "tick off milk and cheese", or "remove" to take something off the list. If Siri hears something that isn't on your list, it asks first, like "Add Foil to Aldi as new?" or "Did you mean Almond milk, or is Oman milk new?". Answer yes, no or new. To add something straight away, say it with "as new", like "foil as new". When a word fits several items, Siri asks which one, and you just say the name.</p>
       <p><b>Don't need something after all?</b> On Shop, swipe any item left and tap Remove. It comes off this shop but stays on your list for next time.</p>
       <p><b>Editing:</b> tap the three dots on an item to change its name, add a note or a web link, set a quantity for this shop, move it, copy it to another store or delete it.</p>
@@ -1090,7 +1122,7 @@ const syncCfg = () => db.meta.sync || null;
 const stripLocal = (r) => { const { su, ...rest } = r; return rest; };
 const findRec = (id) => db.entries.find((r) => r.id === id) || db.stores.find((r) => r.id === id);
 const unsynced = () => db.stores.concat(db.entries).filter((r) => r.su !== r.updated);
-function safeRender() { if (drag || !$('#sheetWrap').hidden) pendingRender = true; else render(); }
+function safeRender() { if (drag || fingerBusy() || !$('#sheetWrap').hidden) pendingRender = true; else render(); }
 function scheduleSync(delay) {
   if (!syncCfg()) return;
   clearTimeout(syncTimer);
