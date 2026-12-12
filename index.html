@@ -62,6 +62,12 @@ h1{font-size:30px;font-weight:700;margin:0;flex:1;letter-spacing:-.3px}
 .chip.on .dot{box-shadow:0 0 0 2px var(--onAccent)}
 .chip.occ{background:transparent;border:1.5px dashed var(--text2);color:var(--text2)}
 .chip.occ.on{background:var(--accent);border-color:var(--accent);color:var(--onAccent)}
+.chipRow{display:flex;gap:8px;align-items:flex-start}.chipRow .chips{flex:1;min-width:0}
+.chip.pick{padding:0 11px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--text)}
+.chip.pick svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.pickRow{width:100%;font:inherit;color:inherit;background:transparent;border:0;border-bottom:.5px solid var(--line);display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 16px 4px 14px;text-align:left;font-size:17px;cursor:pointer}
+.pickRow:last-child{border-bottom:0}.pickRow.on{background:var(--soft)}
+.pickRow .grow{flex:1}.pickRow small{color:var(--text2);font-size:15px}.pickRow svg{width:18px;height:18px;color:var(--accentText)}
 .chipSep{flex:none;width:1px;height:24px;background:var(--line);align-self:center;margin:0 2px}
 .tgl{position:relative;display:flex;align-items:center;gap:12px;background:var(--card);border-radius:12px;padding:12px 14px;cursor:pointer}
 .tgl .grow{flex:1}.tgl small{display:block;color:var(--text2);font-size:13px;line-height:1.35;margin:3px 0 0}
@@ -247,7 +253,7 @@ nav.tabs svg{width:26px;height:26px}
         <input id="search" class="search" type="search" placeholder="Search your list" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search your list">
         <button class="clearSearch" id="clearSearch" aria-label="Clear search" hidden><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
       </div>
-      <div class="chips" id="planChips" role="tablist" aria-label="Stores"></div>
+      <div class="chipRow"><button class="chip pick" id="planPick" data-act="pickStore" aria-label="Show all stores" hidden><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg></button><div class="chips" id="planChips" role="tablist" aria-label="Stores"></div></div>
     </div>
     <div id="planBanner"></div>
     <div id="planBody"></div>
@@ -287,7 +293,7 @@ nav.tabs svg{width:26px;height:26px}
 <script>
 'use strict';
 const SC = document.getElementById('scroller'); // version 9: the list scrolls inside this box, so the page itself never moves and the bottom bar and pop-up boxes stay put on iPhone
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.11, 12 Dec 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.12, 12 Dec 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -436,7 +442,7 @@ function renderPlan() {
   updateSyncUi();
   $('#planBanner').innerHTML = '';
   if (!ss.length) {
-    $('#planSummary').textContent = ''; $('#planChips').innerHTML = '';
+    $('#planSummary').textContent = ''; $('#planChips').innerHTML = ''; $('#planPick').hidden = true;
     $('#planBody').innerHTML = `<div class="empty"><b>Welcome</b>Connect to sync if your list is already in Google, or load your starter list or a backup file from OneDrive.</div>
       <button class="btn wide" data-act="syncSetup">Connect to sync</button><button class="btn plain wide" data-act="restore">Load a list file</button><button class="btn plain wide" data-act="addStore">Start from scratch</button>`;
     return;
@@ -445,6 +451,8 @@ function renderPlan() {
   const items = liveItems(), need = items.filter((e) => e.need);
   $('#planSummary').textContent = need.length ? `${plural(need.length, 'item')} ticked for the next shop` : 'Nothing ticked yet. Tap what you need.';
   $('#planChips').hidden = searching;
+  // version 9.12: with 4 or more stores, a square Stores button at the start of the row lists them all
+  $('#planPick').hidden = searching || ss.length < 4;
   $('#planChips').innerHTML = ss.map((s) => {
     const n = need.filter((e) => e.storeId === s.id).length;
     return `<button class="chip${s.id === ui.planStore ? ' on' : ''}" data-store="${s.id}" role="tab" aria-selected="${s.id === ui.planStore}"><span class="dot" style="background:${colorOf(s)}"></span>${esc(s.name)}${n ? `<span class="n">${n}</span>` : ''}</button>`;
@@ -513,6 +521,7 @@ $('#view-plan').addEventListener('click', (ev) => {
   const act = ev.target.closest('[data-act]');
   const chip = ev.target.closest('[data-store]');
   if (chip) { ui.planStore = chip.dataset.store; saveUi(); renderPlan(); SC.scrollTo(0, 0); return; }
+  if (act && act.dataset.act === 'pickStore') return storePicker();
   if (act) {
     const a = act.dataset.act, row = act.closest('[data-id]');
     if (a === 'grip') return;
@@ -939,6 +948,14 @@ function addSheet(opts) {
     toast(type === 'item' ? `Added ${plural(names.length, 'item')} to ${storeById(st).name}.` : 'Heading added.');
   };
 }
+function storePicker() {
+  const need = liveItems().filter((e) => e.need);
+  openSheet(`<div class="sheetHead"><span style="width:60px"></span><b>Stores</b><button class="textBtn" id="pkDone">Done</button></div>
+    <div class="list" id="pkList" style="margin:12px 12px 20px">${stores().map((s) => { const n = need.filter((e) => e.storeId === s.id).length; const on = s.id === ui.planStore;
+      return `<button class="pickRow${on ? ' on' : ''}" data-pick="${s.id}"><span class="dot" style="background:${colorOf(s)}"></span><span class="grow">${esc(s.name)}</span><small>${n ? n + ' ticked' : ''}</small>${on ? ICON.check : ''}</button>`; }).join('')}</div>`);
+  $('#pkDone').onclick = () => closeSheet();
+  $('#pkList').onclick = (ev) => { const b = ev.target.closest('[data-pick]'); if (!b) return; ui.planStore = b.dataset.pick; saveUi(); closeSheet(); renderPlan(); SC.scrollTo(0, 0); };
+}
 function storeSheet(s) {
   const isNew = !s;
   let color = s ? s.color : PALETTE.find((c) => !stores().some((x) => x.color === c)) || 'grey';
@@ -1026,6 +1043,7 @@ function renderMore() {
       <p><b>Tapped the wrong thing?</b> After every tick on Plan or Shop a bar shows what you did, with a big blue Undo. Each Undo steps back one tap, and the app remembers your last 10 taps for a couple of minutes.</p>
       <p><b>Quantity:</b> every ticked item starts at 1, shown in a small grey ring on Plan. Tap it to pick another number or type something like 500 g. On Shop the amount shows in the Qty column on the right: a plain grey 1, or anything else in a blue box. It goes back to 1 when the item is bought or unticked. On Shop, tap the circle to change it on the spot, for example when there were only 2 of the 4 you wanted.</p>
       <p><b>Stores you visit now and then:</b> on More, under Your stores, tap the pencil and turn on "Only now and then" (for example Bunnings). Things can still be ticked for it, but it stays out of All stores, the Shop count and Finish shop on this phone. On Shop it has a dashed button at the end: tap it when you go.</p>
+      <p><b>Lots of stores?</b> On Plan, tap the square button at the start of the store row to see every store in a list, then tap the one you want.</p>
       <p><b>Hey Siri:</b> once the shortcut is set up (More > Sync > Set up Hey Siri), say "Hey Siri, My Shopping", then what you need, like "rolled oats from Aldi, quantity 3, and milk". Start with "tick off" to put things in the trolley, like "tick off milk and cheese", or "remove" to take something off the list. If Siri hears something that isn't on your list, it asks first, like "Add Foil to Aldi as new?" or "Did you mean Almond milk, or is Oman milk new?". Answer yes, no or new. To add something straight away, say it with "as new", like "foil as new". When a word fits several items, Siri asks which one, and you just say the name.</p>
       <p><b>Don't need something after all?</b> On Shop, swipe any item left and tap Remove. It comes off this shop but stays on your list for next time.</p>
       <p><b>Editing:</b> tap the three dots on an item to change its name, add a note or a web link, set a quantity for this shop, move it, copy it to another store or delete it.</p>
