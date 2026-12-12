@@ -60,6 +60,15 @@ h1{font-size:30px;font-weight:700;margin:0;flex:1;letter-spacing:-.3px}
 .chip svg{width:16px;height:16px}
 .dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c-grey)}
 .chip.on .dot{box-shadow:0 0 0 2px var(--onAccent)}
+.chip.occ{background:transparent;border:1.5px dashed var(--text2);color:var(--text2)}
+.chip.occ.on{background:var(--accent);border-color:var(--accent);color:var(--onAccent)}
+.chipSep{flex:none;width:1px;height:24px;background:var(--line);align-self:center;margin:0 2px}
+.tgl{position:relative;display:flex;align-items:center;gap:12px;background:var(--card);border-radius:12px;padding:12px 14px;cursor:pointer}
+.tgl .grow{flex:1}.tgl small{display:block;color:var(--text2);font-size:13px;line-height:1.35;margin:3px 0 0}
+.tgl input{position:absolute;opacity:0;pointer-events:none}
+.tgl i{flex:none;width:51px;height:31px;border-radius:16px;background:var(--chip);position:relative;transition:background .2s}
+.tgl i:after{content:'';position:absolute;left:2px;top:2px;width:27px;height:27px;border-radius:14px;background:#fff;transition:left .2s}
+.tgl input:checked+i{background:#34c759}.tgl input:checked+i:after{left:22px}
 .progress{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text2);margin:0 0 6px}
 .track{flex:1;height:8px;border-radius:4px;background:var(--chip);overflow:hidden}
 .fill{height:100%;background:var(--accent);border-radius:4px;transition:width .25s}
@@ -278,7 +287,7 @@ nav.tabs svg{width:26px;height:26px}
 <script>
 'use strict';
 const SC = document.getElementById('scroller'); // version 9: the list scrolls inside this box, so the page itself never moves and the bottom bar and pop-up boxes stay put on iPhone
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.10, 11 Dec 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.11, 12 Dec 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -327,6 +336,8 @@ function saveUi() { try { const { search, arrange, ...keep } = ui; localStorage.
 
 const stores = () => db.stores.filter((s) => !s.deleted).sort((a, b) => a.pos - b.pos);
 const storeById = (id) => db.stores.find((s) => s.id === id);
+// version 9.11: stores you only visit now and then (Bunnings) are left out of All stores, the Shop count and Finish shop. Set per phone.
+const occ = (sid) => !!(ui.occasional && ui.occasional[sid]);
 const entryById = (id) => db.entries.find((e) => e.id === id);
 const entriesOf = (sid) => db.entries.filter((e) => !e.deleted && e.storeId === sid).sort((a, b) => a.pos - b.pos);
 const liveItems = () => { const live = new Set(stores().map((s) => s.id)); return db.entries.filter((e) => !e.deleted && e.type === 'item' && live.has(e.storeId)); };
@@ -383,7 +394,7 @@ document.querySelectorAll('nav.tabs button').forEach((b) => b.addEventListener('
 function render() {
   for (const t of ['plan', 'shop', 'more']) { $('#view-' + t).hidden = ui.tab !== t; document.querySelector(`nav.tabs [data-tab="${t}"]`).classList.toggle('on', ui.tab === t); }
   if (ui.tab === 'plan') renderPlan(); else if (ui.tab === 'shop') renderShop(); else renderMore();
-  const left = liveItems().filter((e) => e.need && !e.trolley).length;
+  const left = liveItems().filter((e) => e.need && !e.trolley && !occ(e.storeId)).length;
   $('#shopBadge').hidden = !left; $('#shopBadge').textContent = left;
   $('#moreBadge').hidden = !backupDue();
 }
@@ -643,10 +654,17 @@ function renderShop() {
     return;
   }
   const left = (sid) => need.filter((e) => e.storeId === sid && !e.trolley).length;
-  const allLeft = need.filter((e) => !e.trolley).length;
-  $('#shopChips').innerHTML = `<button class="chip${ui.shopStore === 'all' ? ' on' : ''}" data-store="all">All stores${allLeft ? `<span class="n">${allLeft}</span>` : ICON.check}</button>` +
-    withNeed.map((s) => { const n = left(s.id); return `<button class="chip${ui.shopStore === s.id ? ' on' : ''}" data-store="${s.id}"><span class="dot" style="background:${colorOf(s)}"></span>${esc(s.name)}${n ? `<span class="n">${n}</span>` : ICON.check}</button>`; }).join('');
-  const scope = ui.shopStore === 'all' ? withNeed : withNeed.filter((s) => s.id === ui.shopStore);
+  const weekly = withNeed.filter((s) => !occ(s.id)), later = withNeed.filter((s) => occ(s.id));
+  const allLeft = need.filter((e) => !e.trolley && !occ(e.storeId)).length;
+  const chipOf = (s) => { const n = left(s.id); return `<button class="chip${occ(s.id) ? ' occ' : ''}${ui.shopStore === s.id ? ' on' : ''}" data-store="${s.id}"><span class="dot" style="background:${colorOf(s)}"></span>${esc(s.name)}${n ? `<span class="n">${n}</span>` : ICON.check}</button>`; };
+  $('#shopChips').innerHTML = `<button class="chip${ui.shopStore === 'all' ? ' on' : ''}" data-store="all">All stores${allLeft ? `<span class="n">${allLeft}</span>` : (weekly.length ? ICON.check : '')}</button>` +
+    weekly.map(chipOf).join('') + (later.length ? '<span class="chipSep"></span>' + later.map(chipOf).join('') : '');
+  const scope = ui.shopStore === 'all' ? weekly : withNeed.filter((s) => s.id === ui.shopStore);
+  if (!scope.length) {
+    $('#shopProgress').innerHTML = '';
+    $('#shopBody').innerHTML = `<div class="empty"><b>Nothing for the weekly shop</b>${later.map((s) => esc(s.name)).join(' and ')} ${later.length > 1 ? 'have' : 'has'} things ticked for another day. Tap ${later.length > 1 ? 'a store' : 'its'} button above when you go.</div>`;
+    return;
+  }
   const scoped = need.filter((e) => scope.some((s) => s.id === e.storeId));
   const got = scoped.filter((e) => e.trolley);
   const pct = Math.round((got.length / scoped.length) * 100);
@@ -768,7 +786,7 @@ function removeFromShop(e) {
 function toggleTrolley(e) { if (!e) return; const snap = JSON.parse(JSON.stringify(e)); e.trolley = !e.trolley; touch(e); saveDb(); render(); pushTap(e, snap, e.trolley ? 'in the trolley' : 'back on the list'); }
 async function finishShop() {
   const all = ui.shopStore === 'all';
-  const scoped = liveItems().filter((e) => e.need && (all || e.storeId === ui.shopStore));
+  const scoped = liveItems().filter((e) => e.need && (all ? !occ(e.storeId) : e.storeId === ui.shopStore));
   const got = scoped.filter((e) => e.trolley), notGot = scoped.length - got.length;
   if (!got.length) { toast('Nothing in the trolley yet. Tap items as you pick them up.'); return; }
   const where = all ? '' : ' at ' + storeById(ui.shopStore).name;
@@ -928,6 +946,7 @@ function storeSheet(s) {
   openSheet(`<div class="sheetHead"><button class="textBtn" style="font-weight:400" id="sCancel">Cancel</button><b>${isNew ? 'New store' : 'Store'}</b><button class="textBtn" id="sSave">${isNew ? 'Add' : 'Done'}</button></div>
     <label class="fld"><span>Name</span><input id="sName" value="${esc(s ? s.name : '')}" placeholder="Bakery" autocomplete="off"></label>
     <div class="fld"><span>Colour</span><div class="swatches" id="sSw">${PALETTE.map((c) => `<button data-c="${c}" style="background:var(--c-${c})" aria-label="${c}"></button>`).join('')}</div></div>
+    <div class="fld"><label class="tgl"><span class="grow">Only now and then<small>Leave out of All stores and the Shop count on this phone. Tap its own button on Shop when you go.</small></span><input type="checkbox" id="sOcc"${s && occ(s.id) ? ' checked' : ''}><i></i></label></div>
     ${isNew ? '' : `<div class="sheetBtns"><button class="btn danger" id="sDel">Delete store and its ${plural(count, 'item')}</button></div>`}`);
   const draw = () => document.querySelectorAll('#sSw button').forEach((b) => b.classList.toggle('on', b.dataset.c === color));
   draw();
@@ -936,8 +955,11 @@ function storeSheet(s) {
   if (isNew) setTimeout(() => $('#sName') && $('#sName').focus(), 50);
   $('#sSave').onclick = () => {
     const name = $('#sName').value.trim(); if (!name) { toast('The store needs a name.'); return; }
-    if (isNew) { const ss = stores(); const st = { id: uid(), name, color, pos: ss.length ? ss[ss.length - 1].pos + 1000 : 1000, updated: now() }; db.stores.push(st); ui.planStore = st.id; }
-    else { s.name = name; s.color = color; touch(s); }
+    let sid;
+    if (isNew) { const ss = stores(); const st = { id: uid(), name, color, pos: ss.length ? ss[ss.length - 1].pos + 1000 : 1000, updated: now() }; db.stores.push(st); ui.planStore = st.id; sid = st.id; }
+    else { s.name = name; s.color = color; touch(s); sid = s.id; }
+    ui.occasional = Object.assign({}, ui.occasional);
+    if ($('#sOcc').checked) ui.occasional[sid] = true; else delete ui.occasional[sid];
     saveDb(); saveUi(); closeSheet(); render();
   };
   if (!isNew) $('#sDel').onclick = async () => {
@@ -965,7 +987,7 @@ function renderMore() {
   $('#moreBody').innerHTML = `
     ${backupDue() ? `<div class="banner"><div class="grow">It's been over a week since your last backup.</div><button class="textBtn" data-act="backup">Back up</button></div>` : ''}
     <div class="mhead">Your stores</div>
-    <div class="list">${ss.map((s, i) => `<div class="mrow"><span class="dot" style="background:${colorOf(s)}"></span><div class="grow">${esc(s.name)}<small>${plural(entriesOf(s.id).filter((e) => e.type === 'item').length, 'item')}</small></div>
+    <div class="list">${ss.map((s, i) => `<div class="mrow"><span class="dot" style="background:${colorOf(s)}"></span><div class="grow">${esc(s.name)}<small>${plural(entriesOf(s.id).filter((e) => e.type === 'item').length, 'item')}${occ(s.id) ? ', only now and then' : ''}</small></div>
       <button class="ib" data-act="sUp" data-id="${s.id}" aria-label="Move ${esc(s.name)} up" ${i ? '' : 'style="visibility:hidden"'}>${ICON.up}</button>
       <button class="ib" data-act="sDown" data-id="${s.id}" aria-label="Move ${esc(s.name)} down" ${i < ss.length - 1 ? '' : 'style="visibility:hidden"'}>${ICON.down}</button>
       <button class="ib" data-act="sEdit" data-id="${s.id}" aria-label="Edit ${esc(s.name)}">${ICON.pencil}</button></div>`).join('')}
@@ -1003,6 +1025,7 @@ function renderMore() {
       <p><b>At the shops:</b> open Shop and pick the store. Only ticked items show, in walking order. Tap each one as it goes in the trolley. Leave anything you can't find and it stays ticked for next time. Tap Finish shop when you're done.</p>
       <p><b>Tapped the wrong thing?</b> After every tick on Plan or Shop a bar shows what you did, with a big blue Undo. Each Undo steps back one tap, and the app remembers your last 10 taps for a couple of minutes.</p>
       <p><b>Quantity:</b> every ticked item starts at 1, shown in a small grey ring on Plan. Tap it to pick another number or type something like 500 g. On Shop the amount shows in the Qty column on the right: a plain grey 1, or anything else in a blue box. It goes back to 1 when the item is bought or unticked. On Shop, tap the circle to change it on the spot, for example when there were only 2 of the 4 you wanted.</p>
+      <p><b>Stores you visit now and then:</b> on More, under Your stores, tap the pencil and turn on "Only now and then" (for example Bunnings). Things can still be ticked for it, but it stays out of All stores, the Shop count and Finish shop on this phone. On Shop it has a dashed button at the end: tap it when you go.</p>
       <p><b>Hey Siri:</b> once the shortcut is set up (More > Sync > Set up Hey Siri), say "Hey Siri, My Shopping", then what you need, like "rolled oats from Aldi, quantity 3, and milk". Start with "tick off" to put things in the trolley, like "tick off milk and cheese", or "remove" to take something off the list. If Siri hears something that isn't on your list, it asks first, like "Add Foil to Aldi as new?" or "Did you mean Almond milk, or is Oman milk new?". Answer yes, no or new. To add something straight away, say it with "as new", like "foil as new". When a word fits several items, Siri asks which one, and you just say the name.</p>
       <p><b>Don't need something after all?</b> On Shop, swipe any item left and tap Remove. It comes off this shop but stays on your list for next time.</p>
       <p><b>Editing:</b> tap the three dots on an item to change its name, add a note or a web link, set a quantity for this shop, move it, copy it to another store or delete it.</p>
