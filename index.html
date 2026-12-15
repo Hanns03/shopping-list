@@ -203,6 +203,10 @@ nav.tabs svg{width:26px;height:26px}
 .trolleyHd svg{width:20px;height:20px}
 .trolleyHd .tn{background:rgba(255,255,255,.25);border-radius:10px;padding:0 8px;font-size:14px;letter-spacing:0;font-variant-numeric:tabular-nums}
 .secLabel.trolleyHd .qHd{color:rgba(255,255,255,.85);margin-right:6px;font-weight:600;font-size:13px}
+.trolleyHd .fd{margin-left:auto;display:inline-flex;align-items:center;gap:3px;font-size:15px;letter-spacing:0;font-weight:600;text-transform:none;padding:2px 2px 2px 10px}
+.trolleyHd .fd svg{width:18px;height:18px}
+.secLabel.trolleyHd{min-height:46px;cursor:pointer}
+.secLabel.trolleyHd:active{filter:brightness(.9)}
 .trolleyGrp{background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
 .trolleyGrp .swipe,.trolleyGrp .row.shop{background:var(--bg)}
 .trolleyGrp .txt,.trolleyGrp .qCol{opacity:.6}
@@ -306,7 +310,7 @@ nav.tabs svg{width:26px;height:26px}
 <script>
 'use strict';
 const SC = document.getElementById('scroller'); // version 9: the list scrolls inside this box, so the page itself never moves and the bottom bar and pop-up boxes stay put on iPhone
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.13, 15 Dec 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.14, 15 Dec 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -705,7 +709,12 @@ function renderShop() {
     if (!sl && ui.shopStore !== 'all') html += `<div class="empty"><b>All done at ${esc(s.name)}</b>Everything is in the trolley.</div>`;
   }
   // version 9.13: green "In the trolley" band and faded trolley rows (John picked option B)
-  if (got.length) html += `<div class="secLabel trolleyHd">${ICON.cart}<span>In the trolley</span><span class="tn">${got.length}</span><span class="qHd">Qty</span></div><div class="group trolleyGrp">${got.sort((a, b) => a.pos - b.pos).map(swipeRow).join('')}</div>`;
+  // version 9.14: the band folds the trolley items away (folded by default, tap to Show / Hide; folds again after Finish shop)
+  if (got.length) {
+    const open = !!ui.trolleyOpen;
+    html += `<button class="secLabel trolleyHd" data-act="trolleyFold" aria-expanded="${open}">${ICON.cart}<span>In the trolley</span><span class="tn">${got.length}</span><span class="fd">${open ? 'Hide' + ICON.up : 'Show' + ICON.down}</span></button>`;
+    if (open) html += `<div class="group trolleyGrp">${got.sort((a, b) => a.pos - b.pos).map(swipeRow).join('')}</div>`;
+  }
   const where = ui.shopStore === 'all' ? '' : ' at ' + esc(storeById(ui.shopStore).name);
   html += `<button class="btn wide" data-act="finish">Finish shop${where}</button>`;
   openSwipe = null;
@@ -722,6 +731,7 @@ $('#view-shop').addEventListener('click', (ev) => {
   if (openSwipe) { closeSwipe(); return; }
   if (act && act.dataset.act === 'photo') { const r = act.closest('[data-id]'); if (r) openViewer(entryById(r.dataset.id)); return; }
   if (act && act.dataset.act === 'qty') { const r = act.closest('[data-id]'); if (r) qtySheet(entryById(r.dataset.id)); return; }
+  if (act && act.dataset.act === 'trolleyFold') { ui.trolleyOpen = !ui.trolleyOpen; saveUi(); renderShop(); return; }
   if (act && act.dataset.act === 'goPlan') { ui.tab = 'plan'; saveUi(); render(); return; }
   const row = ev.target.closest('.row.shop');
   if (row) toggleTrolley(entryById(row.dataset.id));
@@ -817,6 +827,7 @@ async function finishShop() {
   if (!ok) return;
   const snap = snapshot(got);
   got.forEach((e) => { setNeed(e, false); touch(e); });
+  ui.trolleyOpen = false; saveUi();
   saveDb(); render(); SC.scrollTo(0, 0);
   toast(`Shop finished. ${plural(got.length, 'item')} cleared.`, undoer(snap, 'Shop put back'));
 }
@@ -1053,7 +1064,7 @@ function renderMore() {
     <div class="mhead">How to use</div>
     <div class="para">
       <p><b>During the week:</b> on Plan, tap anything you need. Use the search box to find things fast. The number on each store shows how many are ticked.</p>
-      <p><b>At the shops:</b> open Shop and pick the store. Only ticked items show, in walking order. Tap each one as it goes in the trolley: it moves down under the green In the trolley band and fades, so the bright items above are what's left to get. Leave anything you can't find and it stays ticked for next time. Tap Finish shop when you're done.</p>
+      <p><b>At the shops:</b> open Shop and pick the store. Only ticked items show, in walking order. Tap each one as it goes in the trolley: it goes under the green In the trolley band at the bottom, so what you see above is what's left to get. The trolley items are folded away: tap the band (Show) to see them, and tap it again (Hide) to fold them. Leave anything you can't find and it stays ticked for next time. Tap Finish shop when you're done.</p>
       <p><b>Tapped the wrong thing?</b> After every tick on Plan or Shop a bar shows what you did, with a big blue Undo. Each Undo steps back one tap, and the app remembers your last 10 taps for a couple of minutes.</p>
       <p><b>Quantity:</b> every ticked item starts at 1, shown in a small grey ring on Plan. Tap it to pick another number or type something like 500 g. On Shop the amount shows in the Qty column on the right: a plain grey 1, or anything else in a blue box. It goes back to 1 when the item is bought or unticked. On Shop, tap the circle to change it on the spot, for example when there were only 2 of the 4 you wanted.</p>
       <p><b>Stores you visit now and then:</b> on More, under Your stores, tap the pencil and turn on "Only now and then" (for example Bunnings). Things can still be ticked for it, but it stays out of All stores, the Shop count and Finish shop on this phone. On Shop it has a dashed button at the end: tap it when you go.</p>
