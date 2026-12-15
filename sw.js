@@ -1,9 +1,11 @@
 // Offline support. Change CACHE whenever any app file changes so phones pick up the update.
-const CACHE = 'shopping-list-v9-14';
+const CACHE = 'shopping-list-v9-15';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
+// version 9.15: fetch fresh copies straight from GitHub (cache: 'reload'). Before, the phone could reuse a copy of the
+// old index.html it had kept for up to 10 minutes, so the new version's cache was filled with the old app and it stuck.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
