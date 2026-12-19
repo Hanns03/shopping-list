@@ -242,12 +242,18 @@ nav.tabs svg{width:26px;height:26px}
 /* version 9: loading screen (option B, dark and calm) */
 #splash{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .35s ease}
 #splash.out{opacity:0;pointer-events:none}
+#splash{cursor:pointer;-webkit-user-select:none;user-select:none}
+#splash .sp-cr{position:absolute;left:0;right:0;bottom:calc(42px + env(safe-area-inset-bottom));text-align:center;animation:spCr .4s ease-out .15s both}
+#splash .sp-ln{width:40px;height:2px;border-radius:1px;background:var(--line);margin:0 auto 11px}
+#splash .sp-by{display:block;font-size:10px;letter-spacing:4px;color:var(--text2);margin-bottom:6px;padding-left:4px}
+#splash .sp-j{font-size:14px;letter-spacing:5px;font-weight:600;padding-left:5px;white-space:pre;color:var(--text)}
+@keyframes spCr{from{opacity:0}to{opacity:1}}
 #splash .glow{position:relative;width:176px;height:176px;display:flex;align-items:center;justify-content:center}
 #splash .glow:before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(47,95,184,.55) 0%,rgba(47,95,184,0) 70%);animation:spPulse 1.6s ease-in-out infinite alternate}
 #splash img{position:relative;width:110px;height:110px;border-radius:25px}
 #splash .t{font-size:26px;font-weight:700;margin-top:10px;color:var(--text)}
 #splash .s{color:var(--accentText);font-size:16px;margin-top:8px;min-height:22px}
-#splash .spBar{position:absolute;bottom:calc(110px + env(safe-area-inset-bottom));left:50%;width:210px;margin-left:-105px;height:5px;border-radius:3px;background:var(--chip);overflow:hidden}
+#splash .spBar{position:absolute;bottom:calc(150px + env(safe-area-inset-bottom));left:50%;width:210px;margin-left:-105px;height:5px;border-radius:3px;background:var(--chip);overflow:hidden}
 #splash .spBar i{display:block;width:0;height:100%;background:#2F5FB8;border-radius:3px;animation:spFill 3s cubic-bezier(.2,.7,.3,1) forwards}
 #splash.done .spBar i{animation:none;width:100%;transition:width .2s}
 @keyframes spPulse{from{transform:scale(.85);opacity:.5}to{transform:scale(1.12);opacity:1}}
@@ -256,7 +262,7 @@ nav.tabs svg{width:26px;height:26px}
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="glow"><img src="icon-512.png" alt=""></div><div class="t">My Shopping</div><div class="s" id="splashSub">Opening your list</div><div class="spBar"><i></i></div></div>
+<div id="splash" role="img" aria-label="My Shopping, by J-14 Projects"><div class="glow"><img src="icon-512.png" alt=""></div><div class="t">My Shopping</div><div class="s" id="splashSub">Opening your list</div><div class="spBar"><i></i></div><div class="sp-cr"><div class="sp-ln"></div><span class="sp-by">BY</span><span class="sp-j">J-14  PROJECTS</span></div></div>
 <main id="scroller">
 <div id="browserNote" hidden>This is a browser tab. Open My Shopping from its Home Screen icon so your list is kept safely.</div>
 
@@ -310,7 +316,7 @@ nav.tabs svg{width:26px;height:26px}
 <script>
 'use strict';
 const SC = document.getElementById('scroller'); // version 9: the list scrolls inside this box, so the page itself never moves and the bottom bar and pop-up boxes stay put on iPhone
-const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.15, 15 Dec 2026';
+const KEY = 'shoppingList.v1', UIKEY = 'shoppingList.ui.v1', VERSION = '9.16, 19 Dec 2026';
 const PALETTE = ['blue','green','purple','orange','teal','red','pink','yellow','grey'];
 const ICON = {
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -1586,12 +1592,15 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 ui.search = ''; ui.arrange = false;
 render();
 photoTidyLocal();
-// version 9: the loading screen stays until the first sync is done (3 seconds at most), then fades into the app
-function hideSplash() {
+// version 9: the loading screen stays until the first sync is done (3 seconds at most), then fades into the app.
+// 9.16: starter screen with the J-14 Projects credit, shown at least 2.4 s from launch (same as all John's apps); a tap skips it.
+function hideSplash() { endSplash(Math.max(150, 2100 - performance.now())); }
+function endSplash(wait) {
   const sp = $('#splash'); if (!sp || sp.classList.contains('out')) return;
   sp.classList.add('done');
-  setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 400); }, Math.max(150, 700 - performance.now()));
+  setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 400); }, wait);
 }
+$('#splash') && $('#splash').addEventListener('click', () => endSplash(0));
 if (syncCfg() && navigator.onLine !== false) {
   $('#splashSub').textContent = 'Getting the latest from Google';
   clearTimeout(syncTimer);

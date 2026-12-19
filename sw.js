@@ -1,5 +1,5 @@
 // Offline support. Change CACHE whenever any app file changes so phones pick up the update.
-const CACHE = 'shopping-list-v9-15';
+const CACHE = 'shopping-list-v9-16';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 // version 9.15: fetch fresh copies straight from GitHub (cache: 'reload'). Before, the phone could reuse a copy of the
